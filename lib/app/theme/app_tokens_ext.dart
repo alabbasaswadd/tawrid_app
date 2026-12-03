@@ -53,23 +53,13 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
   final Color brandSurface;
   final Color brandSurfaceSubtle;
 
-  // ظل البطاقة الموحّد (Figma: 0 2 8 — الأخضر الداكن بشفافية ٦٪).
-  List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: brandDeep.withValues(alpha: 0.06),
-      blurRadius: 8,
-      offset: const Offset(0, 2),
-    ),
-  ];
+  // الفصل بين الأسطح بالحدّ لا بالظلّ: حدٌّ ١px بلون outline يرسم حافّةً
+  // صريحة تُقرأ في الوضعين، بينما الظلّ يبهت على الخلفية الداكنة ويضيف
+  // ضبابةً تحت كل بطاقة. القيمتان فارغتان لا محذوفتان كي تبقى مواضع
+  // الاستعمال كما هي، ويكفي ملءُ القائمة لإعادة الظلّ لو لزم.
+  List<BoxShadow> get cardShadow => const [];
 
-  // ظل شريط التنقل السفلي (Figma: 0 -2 12 — بشفافية ٨٪).
-  List<BoxShadow> get navShadow => [
-    BoxShadow(
-      color: brandDeep.withValues(alpha: 0.08),
-      blurRadius: 12,
-      offset: const Offset(0, -2),
-    ),
-  ];
+  List<BoxShadow> get navShadow => const [];
 
   static final light = TawridTokens(
     surfaceAlt: AppPalette.surfaceAltLight,
@@ -192,7 +182,7 @@ extension TawridTokensX on BuildContext {
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get text => Theme.of(this).textTheme;
 
-  // «سعر وأرقام» — Tajawal Bold 16/22 بلون النص الرئيسي.
+  // «سعر وأرقام» — Cairo Bold 16/22 بلون النص الرئيسي.
   TextStyle get priceStyle => AppTypography.price(colors.onSurface);
 
   // نفس الطراز بلون العلامة — لإجمالي العرض في البطاقات.

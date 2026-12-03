@@ -12,7 +12,8 @@
    - بطاقات: `OfferCard` · `OrderCard` · `OfferItemRow` (عرض/تحرير/اختيار) ·
      `WarehouseOfferCard` · `TenderCard` (طلب تسعير)
    - اختيار المناطق: `GovernorateRow` · `CityRow`
-   - هيكل: `WelcomeTopBar` · `InnerTopBar` · `AppBottomNav`
+   - هيكل: `WelcomeTopBar` · `InnerTopBar` · `AppDrawer` (درج التنقّل) ·
+     `DrawerMenuButton`
    - حالات: `UiLoading` · `UiEmpty` · `UiError` · `OfferCardSkeleton`
 2. **لا تخترع مكوناً جديداً** إذا أمكن تركيب الشاشة من الموجود — ولو تطلب ذلك
    تمرير بارامترات إضافية لمكوّن قائم فهذا أفضل من مكوّن جديد.
@@ -25,8 +26,13 @@
 - **ممنوع** أي `Color(0x...)` أو حجم خط صلب في الشاشات.
 - الألوان: `context.colors` (ColorScheme) و`context.tokens` (TawridTokens —
   أسطح الحالات والذهبي وأسطح العلامة والظلال `cardShadow`/`navShadow`).
-- النصوص: `context.text` (Tajawal بتدرّج Figma: 22/18/16/15/14/12/11) +
+- النصوص: `context.text` (Cairo بتدرّج Figma) +
   `context.priceStyle` / `context.priceBrandStyle` لطراز «سعر وأرقام».
+- **ممنوع `FontWeight.*` في الشاشات** — الوزن من الثيم حصراً، كالألوان.
+  العريض (w700) محجوز للثيم وحده: عناوين الأقسام والشاشات والأسعار.
+  الاستثناء الوحيد تمييزُ حالةٍ يقرؤها المستخدم (غير مقروء، خطوة جارية،
+  مقطع نشط) وسقفه `w600`. وما دون ذلك يُميَّز باللون أو السطح أو الحجم.
+  (`pw.FontWeight` في توليد PDF خارج القاعدة — ورقٌ لا شاشة.)
 - المسافات: `AppSpacing` (xs 4 · sm 8 · md 12 · lg 16 · xl 20 · x2l 24 · x3l 32،
   هامش الصفحة `AppSpacing.page` = 20). الزوايا: `AppRadius` (sm 8 · md 12 · lg 16 · full).
 - الأيقونات: `AppIcon(AppIcons.xxx)` حصراً (SVG من Figma في `assets/icons/`) —

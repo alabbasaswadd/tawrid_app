@@ -18,7 +18,6 @@ import 'package:tawrid_app/features/ph_home/ph_home_page.dart';
 import 'package:tawrid_app/features/ph_listings/ph_create_listing_page.dart';
 import 'package:tawrid_app/features/ph_listings/ph_listing_detail_page.dart';
 import 'package:tawrid_app/features/ph_listings/ph_listings_browse_page.dart';
-import 'package:tawrid_app/features/ph_listings/ph_my_listings_page.dart';
 import 'package:tawrid_app/features/auth/force_password_change_page.dart';
 import 'package:tawrid_app/features/ph_medicines/ph_medicine_search_page.dart';
 import 'package:tawrid_app/features/ph_medicines/ph_warehouse_catalog_page.dart';
@@ -154,7 +153,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         TRoutes.phOffers,
         TRoutes.phMore,
         TRoutes.phListings,
-        TRoutes.phMyListings,
         TRoutes.phListingCreate,
         TRoutes.phMedicineSearch,
         TRoutes.phWarehouseCatalog,
@@ -279,11 +277,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const PhListingsBrowsePage(),
       ),
       GoRoute(
-        path: TRoutes.phMyListings,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const PhMyListingsPage(),
-      ),
-      GoRoute(
         path: TRoutes.phListingCreate,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const PhCreateListingPage(),
@@ -336,7 +329,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: TRoutes.whProfile,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const WhProfilePage(),
+        builder: (_, state) => WhProfilePage(
+          startInEdit: state.uri.queryParameters['edit'] == '1',
+        ),
       ),
 
       // تفاصيل عرض البيع عند المستودع — شاشة مالك لا شاشة شراء
@@ -470,7 +465,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: TRoutes.phProfile,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const PhProfilePage(),
+        builder: (_, state) => PhProfilePage(
+          startInEdit: state.uri.queryParameters['edit'] == '1',
+        ),
       ),
 
       // تقرير مشترياتي

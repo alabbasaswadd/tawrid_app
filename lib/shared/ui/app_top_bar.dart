@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 
+import 'app_drawer.dart';
 import 'app_icon.dart';
 
 // الشريط العلوي الترحيبي (Figma: شريط علوي/ترحيب) — تحية + اسم الجهة في
@@ -62,6 +64,10 @@ class WelcomeTopBar extends StatelessWidget implements PreferredSizeWidget {
           ),
           child: Row(
             children: [
+            if (AppDrawerScope.isAvailable(context)) ...[
+              const DrawerMenuButton(),
+              const SizedBox(width: AppSpacing.md),
+            ],
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -155,6 +161,7 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
     required this.title,
     this.subtitle,
     this.onBack,
+    this.leading,
     this.onTitleTap,
     this.trailing,
     this.showBack = true,
@@ -167,8 +174,14 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// (المستودع تحت اسم العرض مثلاً). يُغفَل حين يكون null.
   final String? subtitle;
 
-  // الافتراضي: Navigator.maybePop.
+  // الافتراضي: رجوعٌ خطوةً واحدة، وإن لم يكن في المكدّس ما يُرجع إليه
+  // (دخولٌ مباشر برابطٍ أو إشعار) فإلى جذر التطبيق — زرٌّ لا يفعل شيئاً
+  // أسوأ من زرٍّ غائب.
   final VoidCallback? onBack;
+
+  /// عنصر يحلّ محلّ زرّ الرجوع في بداية القراءة — زرّ القائمة في التبويبات
+  /// التي تستعمل هذا الشريط ولا رجوع فيها.
+  final Widget? leading;
 
   /// يجعل العنوان مدخلاً إلى صاحبه — اسم المستودع في رأس المحادثة يفتح
   /// ملفه مثلاً. يُغفَل حين يكون null فيبقى العنوان نصّاً.
@@ -179,11 +192,16 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   // يُخفي زرّ الرجوع — لشاشةٍ لا مخرج منها إلا بإتمامها (إعادة تعيين كلمة
   // المرور الإجبارية). زرٌّ معطَّل يبقى دائرةً فارغة تُقرأ عطلاً، وإخفاؤه
-  // أصدق. ويُستبدَل بموازنٍ بنفس عرضه فيبقى العنوان في وسطه.
+  // أصدق — ويبدأ العنوان عندها من هامش الصفحة مباشرةً.
   final bool showBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(60);
+
+  // الجذر '/' يعيد توجيهه الموجِّه إلى رئيسية الجهة حسب الجلسة، فلا يحتاج
+  // هذا المكوّن أن يعرف أصيدليةٌ هي أم مستودع.
+  static void _back(BuildContext context) =>
+      context.canPop() ? context.pop() : context.go('/');
 
   @override
   Widget build(BuildContext context) {
@@ -197,16 +215,21 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: Row(
           children: [
-            if (showBack)
+            // الزرّ في بداية القراءة، والعنوان ملاصقٌ له — لا موازنَ في
+            // الطرف الآخر ولا توسيط: العين تبدأ من حيث يبدأ السطر.
+            if (leading != null) ...[
+              leading!,
+              const SizedBox(width: AppSpacing.md),
+            ] else if (showBack) ...[
               Material(
                 color: cs.surface,
                 shape: CircleBorder(side: BorderSide(color: cs.outline)),
                 child: InkWell(
                   customBorder: const CircleBorder(),
-                  onTap: onBack ?? () => Navigator.of(context).maybePop(),
+                  onTap: onBack ?? () => _back(context),
                   child: SizedBox(
-                    width: 40,
-                    height: 40,
+                    width: AppSizes.iconButton,
+                    height: AppSizes.iconButton,
                     child: Center(
                       child: AppIcon(
                         AppIcons.chevronBackRtl,
@@ -216,18 +239,18 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   ),
                 ),
-              )
-            else
-              const SizedBox(width: 40, height: 40),
+              ),
+              const SizedBox(width: AppSpacing.md),
+            ],
             Expanded(
               child: _TappableTitle(
                 onTap: onTitleTap,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       title,
-                      textAlign: TextAlign.center,
                       style: context.text.titleMedium,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -235,7 +258,6 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
                     if (subtitle != null && subtitle!.isNotEmpty)
                       Text(
                         subtitle!,
-                        textAlign: TextAlign.center,
                         style: context.text.labelSmall?.copyWith(
                           color: context.tokens.hint,
                         ),
@@ -246,12 +268,18 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
                 ),
               ),
             ),
-            // حدٌّ أدنى لا عرضٌ ثابت: الخانة توازن زرّ الرجوع حين تفرغ،
-            // وتتّسع حين تحمل نصّاً («التعليقات») بدل أن تقصّه.
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              child: Center(widthFactor: 1, child: trailing),
-            ),
+            // لا موازن: الخانة تظهر حين تحمل عنصراً فقط، وتتّسع لنصٍّ
+            // («التعليقات») بدل أن تقصّه.
+            if (trailing != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: AppSizes.iconButton,
+                  minHeight: AppSizes.iconButton,
+                ),
+                child: Center(widthFactor: 1, child: trailing),
+              ),
+            ],
           ],
         ),
       ),

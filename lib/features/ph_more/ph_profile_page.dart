@@ -12,7 +12,11 @@ import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // الملف الشخصي للصيدلية: عرض البيانات وتعديل ما يقبله الخادم.
 class PhProfilePage extends ConsumerStatefulWidget {
-  const PhProfilePage({super.key});
+  const PhProfilePage({this.startInEdit = false, super.key});
+
+  /// يفتح الشاشة والحقول مفتوحة للتحرير — لزرّ «تعديل» في بطاقة الهوية:
+  /// من ضغطه قرّر أن يُعدّل، فلا يُطلب منه الضغط مرّتين.
+  final bool startInEdit;
 
   @override
   ConsumerState<PhProfilePage> createState() => _PhProfilePageState();
@@ -21,7 +25,7 @@ class PhProfilePage extends ConsumerStatefulWidget {
 class _PhProfilePageState extends ConsumerState<PhProfilePage> {
   PharmacyMe? _me;
   bool _loading = true;
-  bool _editing = false;
+  late bool _editing = widget.startInEdit;
   bool _saving = false;
   ApiException? _error;
 

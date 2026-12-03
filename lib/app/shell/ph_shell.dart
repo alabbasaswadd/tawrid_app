@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tawrid_app/app/feature_flags.dart';
+import 'package:tawrid_app/app/router/routes.dart';
+import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/core/session/pharmacy_session.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
+import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
+import 'package:tawrid_app/shared/widgets/app_states.dart';
 
+// قشرة الصيدلية — التنقّل كلّه في درج جانبي يُفتح من زرّ القائمة في
+// الشريط العلوي أو بالسحب من حافّة اليمين (بداية القراءة في RTL).
 class PhShell extends ConsumerStatefulWidget {
   const PhShell({required this.navigationShell, super.key});
 
@@ -15,12 +23,12 @@ class PhShell extends ConsumerStatefulWidget {
 
 class _PhShellState extends ConsumerState<PhShell>
     with SingleTickerProviderStateMixin {
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
   late final AnimationController _ctrl;
   late final Animation<double> _fade;
   // اتجاه الانزلاق: سالب = من اليسار، موجب = من اليمين (RTL: فهرس أعلى = يسار)
   double _slideDir = 0.0;
-
-  static const int _tabCount = 5;
 
   @override
   void initState() {
@@ -39,7 +47,8 @@ class _PhShellState extends ConsumerState<PhShell>
     super.dispose();
   }
 
-  void _onTap(int i) {
+  void _goBranch(int i) {
+    _scaffoldKey.currentState?.closeDrawer();
     if (i != widget.navigationShell.currentIndex) {
       _slideDir = i > widget.navigationShell.currentIndex ? -0.06 : 0.06;
       _ctrl.forward(from: 0.0);
@@ -50,61 +59,184 @@ class _PhShellState extends ConsumerState<PhShell>
     );
   }
 
-  // RTL swipe: سحب يمين (velocity > 0) = تبويب تالٍ، سحب يسار = تبويب سابق
-  void _onSwipe(DragEndDetails details) {
-    final v = details.primaryVelocity ?? 0;
-    final cur = widget.navigationShell.currentIndex;
-    if (v > 300 && cur < _tabCount - 1) {
-      _onTap(cur + 1);
-    } else if (v < -300 && cur > 0) {
-      _onTap(cur - 1);
-    }
+  // وجهة خارج القشرة: تُدفَع فوقها، فيُغلق الدرج أولاً كي لا يبقى مفتوحاً
+  // تحت الشاشة الجديدة عند الرجوع.
+  void _push(String route) {
+    _scaffoldKey.currentState?.closeDrawer();
+    context.push(route);
+  }
+
+  void _confirmLogout() {
+    _scaffoldKey.currentState?.closeDrawer();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تسجيل الخروج'),
+        content: const Text('هل تريد تسجيل الخروج من حساب الصيدلية؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: context.colors.error),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              await ref.read(pharmacySessionProvider.notifier).clear();
+              if (mounted) AppSnackbar.success(context, 'تم تسجيل الخروج');
+            },
+            child: const Text('خروج'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final hasUnread =
         (ref.watch(phUnreadConversationsProvider).value ?? 0) > 0;
+    final me = ref.watch(pharmacyMeProvider).value;
+    final current = widget.navigationShell.currentIndex;
 
     return PopScope(
-      canPop: widget.navigationShell.currentIndex == 0,
+      canPop: current == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && widget.navigationShell.currentIndex != 0) _onTap(0);
+        if (!didPop && current != 0) _goBranch(0);
       },
       child: Scaffold(
-        body: GestureDetector(
-          onHorizontalDragEnd: _onSwipe,
+        key: _scaffoldKey,
+        drawer: AppDrawer(
+          title: me?.pharmacyName ?? 'صيدليتي',
+          subtitle: me == null
+              ? null
+              : [me.areaLabel, me.phone].where((s) => s.isNotEmpty).join(' · '),
+          avatarIcon: AppIcons.pill,
+          onHeaderTap: () => _push(TRoutes.phProfile),
+          sections: [
+            AppDrawerSection(
+              items: [
+                AppDrawerItem(
+                  icon: AppIcons.home,
+                  label: 'الرئيسية',
+                  selected: current == 0,
+                  onTap: () => _goBranch(0),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.clipboardList,
+                  label: 'الطلبيات',
+                  selected: current == 1,
+                  onTap: () => _goBranch(1),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.messageSquare,
+                  label: 'الرسائل',
+                  selected: current == 2,
+                  showBadge: hasUnread,
+                  onTap: () => _goBranch(2),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.tag,
+                  label: 'العروض',
+                  selected: current == 3,
+                  onTap: () => _goBranch(3),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.user,
+                  label: 'حسابي',
+                  selected: current == 4,
+                  onTap: () => _goBranch(4),
+                ),
+              ],
+            ),
+            AppDrawerSection(
+              label: 'الشراء',
+              items: [
+                AppDrawerItem(
+                  icon: AppIcons.warehouse,
+                  label: 'كاتالوج المستودعات',
+                  onTap: () => _push(TRoutes.phWarehouseCatalog),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.search,
+                  label: 'بحث الأسعار',
+                  onTap: () => _push(TRoutes.phPriceSearch),
+                ),
+                // المرجع الدوائي — خرج مدخلُه من الرئيسية لصالح «بحث
+                // الأسعار»، والشاشة قائمة فبقي له مدخلٌ هنا.
+                AppDrawerItem(
+                  icon: AppIcons.pill,
+                  label: 'كتالوج الأدوية',
+                  onTap: () => _push(TRoutes.phMedicineSearch),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.shoppingCart,
+                  label: 'السلّة',
+                  onTap: () => _push(TRoutes.phCart),
+                ),
+              ],
+            ),
+            AppDrawerSection(
+              label: 'أدواتي',
+              items: [
+                if (FeatureFlags.tenders)
+                  AppDrawerItem(
+                    icon: AppIcons.fileText,
+                    label: 'طلبات التسعير',
+                    onTap: () => _push(TRoutes.phTenders),
+                  ),
+                AppDrawerItem(
+                  icon: AppIcons.megaphone,
+                  label: 'إعلانات الصيادلة',
+                  onTap: () => _push(TRoutes.phListings),
+                ),
+                if (FeatureFlags.purchaseReports)
+                  AppDrawerItem(
+                    icon: AppIcons.barChart,
+                    label: 'تقرير مشترياتي',
+                    onTap: () => _push(TRoutes.phReports),
+                  ),
+              ],
+            ),
+            AppDrawerSection(
+              label: 'الإعدادات',
+              items: [
+                AppDrawerItem(
+                  icon: AppIcons.bell,
+                  label: 'الإشعارات',
+                  onTap: () => _push(TRoutes.phNotificationSettings),
+                ),
+              ],
+            ),
+          ],
+          footer: [
+            AppDrawerItem(
+              icon: AppIcons.logOut,
+              label: 'تسجيل الخروج',
+              tone: AppDrawerItemTone.danger,
+              onTap: _confirmLogout,
+            ),
+          ],
+        ),
+        body: AppDrawerScope(
+          openDrawer: () => _scaffoldKey.currentState?.openDrawer(),
           child: AnimatedBuilder(
             animation: _ctrl,
             builder: (_, child) => FadeTransition(
               opacity: _fade,
               child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: Offset(_slideDir, 0),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(parent: _ctrl, curve: Curves.easeOut),
-                ),
+                position:
+                    Tween<Offset>(
+                      begin: Offset(_slideDir, 0),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(parent: _ctrl, curve: Curves.easeOut),
+                    ),
                 child: child,
               ),
             ),
             child: widget.navigationShell,
           ),
-        ),
-        bottomNavigationBar: AppBottomNav(
-          currentIndex: widget.navigationShell.currentIndex,
-          onTap: _onTap,
-          items: [
-            const AppBottomNavItem(icon: AppIcons.home, label: 'الرئيسية'),
-            const AppBottomNavItem(icon: AppIcons.clipboardList, label: 'الطلبيات'),
-            AppBottomNavItem(
-              icon: AppIcons.messageSquare,
-              label: 'الرسائل',
-              showBadge: hasUnread,
-            ),
-            const AppBottomNavItem(icon: AppIcons.tag, label: 'العروض'),
-            const AppBottomNavItem(icon: AppIcons.user, label: 'حسابي'),
-          ],
         ),
       ),
     );

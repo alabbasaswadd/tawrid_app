@@ -18,7 +18,7 @@ class StatusChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: context.text.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w700),
+          style: context.text.labelSmall?.copyWith(color: color),
         ),
       );
 }

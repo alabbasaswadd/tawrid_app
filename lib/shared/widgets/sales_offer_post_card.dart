@@ -135,8 +135,7 @@ class SalesOfferPostCard extends StatelessWidget {
                         child: Text(regionLabel ?? 'بلا منطقة محدَّدة',
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
                       ),
-                      Text(offer.currency,
-                          style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+                      Text(offer.currency, style: context.text.bodySmall),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
@@ -190,7 +189,6 @@ class _ItemPill extends StatelessWidget {
         label,
         style: context.text.labelSmall?.copyWith(
           color: muted ? t.hint : cs.primary,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -633,7 +633,7 @@ class _Journey extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.text.labelSmall?.copyWith(
                         color: i == currentIndex ? cs.primary : tk.hint,
-                        fontWeight: i == currentIndex ? FontWeight.w700 : null,
+                        fontWeight: i == currentIndex ? FontWeight.w600 : null,
                       ),
                     ),
                   ],

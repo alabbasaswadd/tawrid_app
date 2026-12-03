@@ -191,7 +191,9 @@ class _WhOrderSettingsPageState extends ConsumerState<WhOrderSettingsPage> {
               child: Container(
                 decoration: BoxDecoration(
                   color: context.colors.surface,
-                  boxShadow: context.tokens.navShadow,
+                  border: Border(
+                    top: BorderSide(color: context.colors.outline),
+                  ),
                 ),
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.page,

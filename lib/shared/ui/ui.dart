@@ -9,11 +9,11 @@
 // البطاقات:       OfferCard · OrderCard · OfferItemRow ·
 //                 WarehouseOfferCard · TenderCard (طلب تسعير)
 // الاختيار:       GovernorateRow · CityRow (منتقي مناطق التغطية)
-// الهيكل:         WelcomeTopBar · InnerTopBar · AppBottomNav ·
+// الهيكل:         WelcomeTopBar · InnerTopBar · AppDrawer ·
 //                 CartButton · CircleIconButton
 // الحالات:        ui_states (فارغ/خطأ/تحميل) · DotsLoader (انتظار الأزرار)
 // الهياكل:        app_shimmer (AppListSkeleton · AppDetailSkeleton · ShimmerBox)
-export 'app_bottom_nav.dart';
+export 'app_drawer.dart';
 export 'app_shimmer.dart';
 export 'app_button.dart';
 export 'app_card.dart';

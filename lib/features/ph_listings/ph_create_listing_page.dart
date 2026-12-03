@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/network/api_exception.dart';
@@ -16,8 +18,14 @@ import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/widgets/app_states.dart';
+import 'widgets/ph_listing_card.dart';
 
-// إنشاء إعلان جديد «صيدلي إلى صيدلي».
+// إنشاء إعلان جديد «صيدلي إلى صيدلي» — ومعه «إعلاناتي» أسفل النموذج.
+//
+// الوجهان في شاشةٍ واحدة لأنهما سؤالٌ واحد: «ماذا أعرض؟». من يفتحها ليُضيف
+// يرى ما عرضه سابقاً فلا يكرّره، ومن يفتحها ليراجع إعلاناته يجد النموذج
+// جاهزاً فوقها. وبعد النشر تبقى الشاشة مفتوحة والإعلان الجديد يظهر في
+// القائمة فوراً — دليلُ نجاحٍ أصدق من رسالةٍ عابرة.
 //
 // الدواء يُختار من الكتالوج لا يُكتب: الاسم المكتوب بخطّ اليد لا يطابقه بحث
 // صيدليٍّ آخر، فيضيع الإعلان. وللدواء خارج الكتالوج مخرجٌ صريح بإدخال يدوي.
@@ -51,6 +59,55 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
 
   /// مخرج الدواء غير المفهرس: يكشف حقل الاسم الحرّ.
   bool _manualEntry = false;
+
+  // ── إعلاناتي ───────────────────────────────────────────────────────────
+  List<PhListingSummary>? _mine;
+  bool _mineLoading = true;
+  ApiException? _mineError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMine();
+  }
+
+  Future<void> _loadMine() async {
+    setState(() {
+      _mineLoading = true;
+      _mineError = null;
+    });
+    try {
+      final list = await ref.read(phListingRepositoryProvider).getMyListings();
+      if (!mounted) return;
+      setState(() {
+        _mine = list;
+        _mineLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _mineError = ApiException.from(e);
+        _mineLoading = false;
+      });
+    }
+  }
+
+  /// يُفرِغ النموذج بعد نشرٍ ناجح ليبقى جاهزاً لإعلانٍ تالٍ.
+  void _resetForm() {
+    _medicineCtrl.clear();
+    _manufacturerCtrl.clear();
+    _quantityCtrl.clear();
+    _priceCtrl.clear();
+    _notesCtrl.clear();
+    setState(() {
+      _picked = null;
+      _manualEntry = false;
+      _expiryDate = null;
+      _reason = PhListingReason.slowMoving;
+      _submitting = false;
+      _submitError = null;
+    });
+  }
 
   Future<void> _pickFromCatalog() async {
     final item = await showModalBottomSheet<MedicineCatalogItem>(
@@ -139,7 +196,9 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
 
       await ref.read(phListingRepositoryProvider).createListing(req);
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      AppSnackbar.success(context, 'نُشر الإعلان');
+      _resetForm();
+      await _loadMine();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -154,7 +213,7 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
     final tk = context.tokens;
 
     return Scaffold(
-      appBar: const InnerTopBar(title: 'إعلان جديد'),
+      appBar: const InnerTopBar(title: 'إعلاناتي'),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -373,9 +432,84 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
               style: context.text.bodySmall?.copyWith(color: context.tokens.hint),
               textAlign: TextAlign.center,
             ),
+
+            // ── إعلاناتي ────────────────────────────────────────────────
+            const SizedBox(height: AppSpacing.x2l),
+            Divider(height: 1, color: context.colors.outline),
+            const SizedBox(height: AppSpacing.lg),
+            _buildMine(),
           ],
         ),
       ),
+    );
+  }
+
+  // إعلاناتي — النشطة أولاً ثم المغلقة، وكلٌّ تحت عنوان يحمل عددها.
+  Widget _buildMine() {
+    if (_mineLoading) {
+      return const AppListSkeleton(
+        variant: SkeletonVariant.card,
+        count: 2,
+        shrinkWrap: true,
+      );
+    }
+    if (_mineError != null) {
+      return ErrorState.of(_mineError!, onRetry: _loadMine);
+    }
+
+    final all = _mine ?? const <PhListingSummary>[];
+    if (all.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+        child: Text(
+          'لا إعلانات لك بعد — انشر أوّل إعلان من النموذج أعلاه.',
+          textAlign: TextAlign.center,
+          style: context.text.bodySmall?.copyWith(color: context.tokens.hint),
+        ),
+      );
+    }
+
+    final active = all
+        .where((l) =>
+            l.status == PhListingStatus.available ||
+            l.status == PhListingStatus.booked)
+        .toList();
+    final closed =
+        all.where((l) => l.status == PhListingStatus.closed).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (active.isNotEmpty) ...[
+          AppSectionHeader(title: 'النشطة (${active.length})'),
+          const SizedBox(height: AppSpacing.sm),
+          for (final item in active)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: PhListingCard(
+                listing: item,
+                isOwner: true,
+                onTap: () => context
+                    .push(TRoutes.phListingDetail(item.id))
+                    .then((_) => _loadMine()),
+              ),
+            ),
+        ],
+        if (closed.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.sm),
+          AppSectionHeader(title: 'المغلقة (${closed.length})'),
+          const SizedBox(height: AppSpacing.sm),
+          for (final item in closed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
+              child: PhListingCard(
+                listing: item,
+                isOwner: true,
+                onTap: () => context.push(TRoutes.phListingDetail(item.id)),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

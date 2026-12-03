@@ -598,7 +598,7 @@ class _OfferItemCardState extends State<_OfferItemCard> {
               children: [
                 Expanded(
                   child: Text(draft.medicine.displayName,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      style: Theme.of(context).textTheme.titleSmall),
                 ),
                 IconButton(
                   icon: Icon(Icons.close, size: 18, color: Theme.of(context).colorScheme.error),

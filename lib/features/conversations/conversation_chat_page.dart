@@ -846,7 +846,6 @@ class _MessageBubble extends StatelessWidget {
                 message.senderName,
                 style: context.text.labelSmall?.copyWith(
                   color: cs.primary,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -1038,10 +1037,7 @@ class _QuotedMessage extends StatelessWidget {
         children: [
           Text(
             reply.senderName,
-            style: context.text.labelSmall?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-            ),
+            style: context.text.labelSmall?.copyWith(color: accent),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

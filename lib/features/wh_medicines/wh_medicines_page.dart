@@ -208,6 +208,7 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const DrawerMenuButton(),
         title: const Text('أدوية مستودعي'),
         actions: [
           // زر الكتالوج العام: حدٌّ بلون العلامة — ثانوي لا رئيسي.

@@ -34,6 +34,11 @@ enum AppIcons {
   shoppingCart('shopping_cart'),
   logOut('log_out'),
   messageSquare('message_square'),
+  menu('menu'),
+  megaphone('megaphone'),
+  bookOpen('book_open'),
+  barChart('bar_chart'),
+  settings('settings'),
   info('info');
 
   const AppIcons(this._name);

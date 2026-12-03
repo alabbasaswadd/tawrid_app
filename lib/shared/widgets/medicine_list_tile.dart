@@ -142,10 +142,7 @@ class _DosagePill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: context.text.labelSmall?.copyWith(
-          color: cs.primary,
-          fontWeight: FontWeight.w600,
-        ),
+        style: context.text.labelSmall?.copyWith(color: cs.primary),
       ),
     );
   }

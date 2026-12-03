@@ -306,7 +306,7 @@ class _MessageBubble extends StatelessWidget {
                   message.authorName,
                   style: context.text.labelSmall?.copyWith(
                     color: cs.primary,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

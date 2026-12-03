@@ -171,17 +171,17 @@ class _CommentsSheetState extends State<CommentsSheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(c.authorName,
-                    style: GoogleFonts.tajawal(
-                        fontWeight: FontWeight.w700,
+                    style: GoogleFonts.cairo(
+                        fontWeight: FontWeight.w600,
                         fontSize: 12,
                         color: TawridColors.textPrimary)),
                 const SizedBox(height: 2),
                 Text(c.content,
-                    style: GoogleFonts.tajawal(
+                    style: GoogleFonts.cairo(
                         fontSize: 13, color: TawridColors.textPrimary)),
                 const SizedBox(height: 2),
                 Text(formatSmartTimestamp(c.createdOn),
-                    style: GoogleFonts.tajawal(fontSize: 11, color: TawridColors.hint)),
+                    style: GoogleFonts.cairo(fontSize: 11, color: TawridColors.hint)),
               ],
             ),
           ),

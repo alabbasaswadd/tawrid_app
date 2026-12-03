@@ -263,25 +263,75 @@ class EmptyState extends StatelessWidget {
       );
 }
 
+// رسائل النجاح والخطأ — شريطٌ صغير في الزاوية السفلية من جهة نهاية
+// القراءة (اليسار في RTL)، لا لوحٌ بعرض الشاشة.
+//
+// الشريط الكامل كان يحجب أسفل الشاشة كلّه: زرّ الإجراء العائم، وآخر
+// بطاقةٍ في القائمة، وشريط الإجراءات الثابت في شاشات التفاصيل — ثلاث
+// ثوانٍ لا يرى فيها المستخدم ما فعلته رسالتُه به. والرسالة إخبارٌ
+// عابر لا حوارٌ يُنتظر، فيكفيها ركنٌ يُلمح.
 class AppSnackbar {
-  static void show(BuildContext context, String message, {bool isError = false}) {
+  /// أقصى عرضٍ للشريط. يتقلّص على الشاشات الضيّقة بهامشٍ ثابت، ولا
+  /// يتمدّد على العريضة فيصير لوحاً.
+  static const double _maxWidth = 300;
+
+  static void show(
+    BuildContext context,
+    String message, {
+    bool isError = false,
+  }) {
     final messenger = ScaffoldMessenger.of(context);
     final bg = isError ? context.colors.error : context.tokens.success;
-    messenger.showSnackBar(SnackBar(
-      content: Row(children: [
-        Icon(isError ? Icons.error_outline : Icons.check_circle_outline,
-            color: Colors.white, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(message, style: context.text.bodyMedium?.copyWith(color: Colors.white)),
+    final width = MediaQuery.sizeOf(context).width;
+
+    // ما يُترك فارغاً في جهة بداية القراءة — يدفع الشريط إلى الركن
+    // المقابل. على شاشةٍ أضيق من العرض الأقصى يبقى هامشٌ صغير فقط.
+    final startGap = (width - _maxWidth - AppSpacing.md * 2)
+        .clamp(0.0, double.infinity);
+
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isError ? Icons.error_outline : Icons.check_circle_outline,
+              color: Colors.white,
+              size: 18,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                message,
+                style: context.text.bodySmall?.copyWith(color: Colors.white),
+                maxLines: 3,
+              ),
+            ),
+          ],
         ),
-      ]),
-      backgroundColor: bg,
-      behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 3),
-    ));
+        backgroundColor: bg,
+        behavior: SnackBarBehavior.floating,
+        margin: EdgeInsetsDirectional.only(
+          start: startGap,
+          end: AppSpacing.md,
+          bottom: AppSpacing.md,
+        ).resolve(Directionality.of(context)),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        elevation: 2,
+        duration: const Duration(seconds: 3),
+      ),
+    );
   }
 
-  static void success(BuildContext context, String message) => show(context, message);
-  static void error(BuildContext context, String message) => show(context, message, isError: true);
+  static void success(BuildContext context, String message) =>
+      show(context, message);
+  static void error(BuildContext context, String message) =>
+      show(context, message, isError: true);
 }

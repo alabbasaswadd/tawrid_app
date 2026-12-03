@@ -149,6 +149,7 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const DrawerMenuButton(),
         title: const Text('طلبات التوريد'),
         actions: [
           IconButton(

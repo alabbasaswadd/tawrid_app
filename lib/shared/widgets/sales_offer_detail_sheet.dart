@@ -308,7 +308,7 @@ class _ItemCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-      child: Text(label, style: context.text.labelSmall?.copyWith(color: color, fontWeight: FontWeight.w700)),
+      child: Text(label, style: context.text.labelSmall?.copyWith(color: color)),
     );
   }
 }

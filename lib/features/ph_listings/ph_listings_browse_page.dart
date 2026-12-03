@@ -14,11 +14,11 @@ import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'widgets/ph_listing_card.dart';
 
 // إعلانات الصيادلة — ما يعرضه زملاء المهنة من فائضٍ أو دواءٍ قاربت
-// صلاحيته. تظهر للصيادلة فقط.
+// صلاحيته. سؤالٌ واحد تجيبه الشاشة: «ماذا عند غيري؟».
 //
-// العنوان يطابق الزرّ الذي يفتحها: شاشةٌ تُفتَح بزرّ «إعلانات الصيادلة» ثم
-// تُعنوِن نفسها باسمٍ آخر تُقرأ شاشةً خاطئة.
-// يمكن تصفيتها بالمحافظة أو بسبب البيع، والبحث بالاسم.
+// «إعلاناتي» ليست لساناً هنا: شاشة «إعلان جديد» تحملها، فمن يفتحها ليَعرض
+// يرى ما عرضه سابقاً في سياق العرض نفسه — ولا يُطلب منه الاختيار بين
+// لسانين متشابهين قبل أن يرى ما خلفهما.
 class PhListingsBrowsePage extends ConsumerStatefulWidget {
   const PhListingsBrowsePage({super.key});
 
@@ -87,6 +87,14 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const InnerTopBar(title: 'إعلانات الصيادلة'),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () =>
+            context.push(TRoutes.phListingCreate).then((_) => _load()),
+        backgroundColor: context.colors.primary,
+        foregroundColor: context.colors.onPrimary,
+        icon: const AppIcon(AppIcons.plus, size: 20),
+        label: const Text('إعلان جديد'),
+      ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
   }
@@ -98,7 +106,11 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page, AppSpacing.xs, AppSpacing.page, AppSpacing.x3l,
+        AppSpacing.page,
+        AppSpacing.xs,
+        AppSpacing.page,
+        // مساحةٌ تحت آخر بطاقة كي لا يحجبها الزرّ العائم.
+        96,
       ),
       children: [
         const SizedBox(height: AppSpacing.sm),
@@ -157,7 +169,8 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: AppListSkeleton(variant: SkeletonVariant.card, count: 3, shrinkWrap: true),
+        child: AppListSkeleton(
+            variant: SkeletonVariant.card, count: 3, shrinkWrap: true),
       );
     }
     if (_error != null) {

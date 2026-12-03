@@ -106,8 +106,10 @@ abstract final class TRoutes {
   static String whSubmitTenderOffer(String tenderId) =>
       '/wh/tenders/$tenderId/submit-offer';
 
-  // الملف الشخصي للصيدلية
+  // الملف الشخصي للصيدلية — `edit=1` يفتحه والحقول مفتوحة للتحرير.
   static const String phProfile = '/profile';
+  static const String phProfileEdit = '/profile?edit=1';
+  static const String whProfileEdit = '/wh/profile?edit=1';
 
   // تقرير مشترياتي — ملخّص إحصائي للطلبيات
   static const String phReports = '/reports';
@@ -124,9 +126,8 @@ abstract final class TRoutes {
   // طلبات التسعير — قائمة + إنشاء (top-level, بلا شريط تنقل)
   static const String phTenders = '/tenders';
 
-  // صيدلي إلى صيدلي: تصفح + إعلاناتي + إنشاء + تفاصيل + محادثة
+  // صيدلي إلى صيدلي: شاشةٌ واحدة (تصفّح + إعلاناتي) + إنشاء + تفاصيل
   static const String phListings = '/listings';
-  static const String phMyListings = '/my-listings';
   static const String phListingCreate = '/listings/create';
   static const String phListingDetailPattern = '/listings/:listingId';
   static String phListingDetail(String id) => '/listings/$id';

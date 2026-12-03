@@ -72,10 +72,7 @@ class StatCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text(
             value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.titleLarge?.copyWith(color: color),
           ),
           Text(
             label,
