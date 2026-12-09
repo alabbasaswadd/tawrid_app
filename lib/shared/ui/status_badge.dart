@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 
+import 'app_icon.dart';
+
 // نبرة الحالة الدلالية — تُترجَم إلى لون نص + سطح باهت من الثيم.
 enum StatusTone { neutral, brand, success, warning, danger, info }
 
@@ -12,6 +14,7 @@ class StatusBadge extends StatelessWidget {
     required this.label,
     this.tone = StatusTone.neutral,
     this.icon,
+    this.appIcon,
     super.key,
   });
 
@@ -20,6 +23,10 @@ class StatusBadge extends StatelessWidget {
 
   // أيقونة اختيارية تحل محل النقطة (استخدام قديم).
   final IconData? icon;
+
+  /// أيقونة نظام التصميم — تسبق [icon] وتحلّ محلّ النقطة. هي المفضّلة في
+  /// الواجهات الجديدة: SVG من Figma لا أيقونة Material.
+  final AppIcons? appIcon;
 
   (Color fg, Color bg) _palette(BuildContext context) {
     final t = context.tokens;
@@ -52,7 +59,9 @@ class StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null)
+          if (appIcon != null)
+            AppIcon(appIcon!, size: 13, color: fg)
+          else if (icon != null)
             Icon(icon, size: 13, color: fg)
           else
             Container(

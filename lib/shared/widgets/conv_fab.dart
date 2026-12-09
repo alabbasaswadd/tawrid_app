@@ -48,7 +48,7 @@ class ConvFab extends ConsumerWidget {
                 style: TextStyle(
                   color: cs.onError,
                   fontSize: 10,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w600,
                 ),
                 textAlign: TextAlign.center,
               ),

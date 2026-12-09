@@ -23,7 +23,10 @@ class PhMorePage extends ConsumerWidget {
     final me = ref.watch(pharmacyMeProvider).value;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابي')),
+      appBar: AppBar(
+        leading: const DrawerMenuButton(),
+        title: const Text('حسابي'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
             AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.x3l),
@@ -32,6 +35,7 @@ class PhMorePage extends ConsumerWidget {
           _IdentityCard(
             me: me,
             onTap: () => context.push(TRoutes.phProfile),
+            onEdit: () => context.push(TRoutes.phProfileEdit),
           ),
 
           const SizedBox(height: AppSpacing.lg),
@@ -102,9 +106,12 @@ class PhMorePage extends ConsumerWidget {
 }
 
 class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({required this.me, this.onTap});
+  const _IdentityCard({required this.me, this.onTap, this.onEdit});
   final PharmacyMe? me;
   final VoidCallback? onTap;
+
+  /// «تعديل» — يفتح الملف وحقوله مفتوحة، فلا يُطلب ضغطٌ ثانٍ هناك.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -146,16 +153,16 @@ class _IdentityCard extends StatelessWidget {
           const StatusBadge(
               label: 'موثّق',
               tone: StatusTone.success,
-              icon: Icons.verified_outlined),
+              appIcon: AppIcons.check),
           const SizedBox(width: AppSpacing.sm),
-          Container(
-            width: 48,
-            height: 48,
-            decoration:
-                BoxDecoration(color: tk.brandSurface, shape: BoxShape.circle),
-            child: Center(
-              child: AppIcon(AppIcons.pill, size: 22, color: cs.primary),
-            ),
+          // دائرةٌ واحدة في طرف البطاقة لا دائرتان: أفاتارُ الجهة كان
+          // زينةً تكرّر ما يقوله الاسم، ومكانُه أحقُّ بالإجراء.
+          CircleIconButton(
+            icon: AppIcons.pencil,
+            tooltip: 'تعديل',
+            bordered: true,
+            size: 18,
+            onTap: onEdit,
           ),
         ],
       ),

@@ -85,7 +85,9 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         backgroundColor: bg,
         foregroundColor: textPrimary,
-        centerTitle: true,
+        // العنوان ملاصقٌ لزرّ الرجوع في بداية القراءة لا في وسط الشريط —
+        // الوسط يقطع صلته بالزرّ ويقصّ العناوين الطويلة من الطرفين معاً.
+        centerTitle: false,
         titleTextStyle: textTheme.titleMedium,
         systemOverlayStyle: overlay,
         iconTheme: IconThemeData(color: textPrimary),

@@ -546,62 +546,53 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
                     message: replying,
                     onCancel: () => setState(() => _replyingTo = null),
                   ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _textCtrl,
-                        focusNode: _inputFocus,
-                        textInputAction: TextInputAction.send,
-                        // لوحة المفاتيح تبقى بعد الإرسال: onSubmitted يُغلقها
-                        // افتراضياً، وطلب التركيز داخل _send يُبقيها.
-                        onSubmitted: (_) => _send(),
-                        // رسالة طويلة تلتفّ فينمو الحقل إلى خمسة أسطر ثم
-                        // يُمرَّر داخله بدل أن يبتلع الشاشة.
-                        //
-                        // بلا keyboardType: multiline عمداً — يُحوّل مفتاح
-                        // الإدخال إلى سطر جديد فيُفقد زرّ الإرسال من اللوحة.
-                        minLines: 1,
-                        maxLines: 5,
-                        decoration: InputDecoration(
-                          hintText: 'اكتب رسالة...',
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: AppSpacing.sm,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(color: cs.outlineVariant),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(color: cs.outlineVariant),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide(
-                              color: cs.primary,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
-                      ),
+                // الزرّ داخل الحقل لا بجانبه: صفٌّ من عنصرين كان يقتطع
+                // من عرض الكتابة ويترك فجوةً بينهما، والزاوية ٢٤ على حقلٍ
+                // ارتفاعه ٤٠ تجعله كبسولةً مبالغاً فيها.
+                TextField(
+                  controller: _textCtrl,
+                  focusNode: _inputFocus,
+                  textInputAction: TextInputAction.send,
+                  // لوحة المفاتيح تبقى بعد الإرسال: onSubmitted يُغلقها
+                  // افتراضياً، وطلب التركيز داخل _send يُبقيها.
+                  onSubmitted: (_) => _send(),
+                  // رسالة طويلة تلتفّ فينمو الحقل إلى خمسة أسطر ثم
+                  // يُمرَّر داخله بدل أن يبتلع الشاشة.
+                  //
+                  // بلا keyboardType: multiline عمداً — يُحوّل مفتاح
+                  // الإدخال إلى سطر جديد فيُفقد زرّ الإرسال من اللوحة.
+                  minLines: 1,
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    hintText: 'اكتب رسالة...',
+                    isDense: true,
+                    contentPadding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.xs,
+                      AppSpacing.sm,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    // الزرّ لا يُقفَل ولا يحمل دوّارة: حال كل رسالة مكتوبة على
-                    // فقاعتها. وقفلُه كان يمنع كتابة رسالة ثانية قبل وصول
-                    // الأولى — وهو ما لا يفعله أي تطبيق مراسلة.
-                    IconButton.filled(
-                      icon: const Icon(Icons.send, size: 18),
-                      onPressed: _send,
-                      style: IconButton.styleFrom(
-                        backgroundColor: cs.primary,
-                        foregroundColor: cs.onPrimary,
-                        minimumSize: const Size(36, 36),
-                      ),
+                    // الزرّ لا يُقفَل ولا يحمل دوّارة: حال كل رسالة مكتوبة
+                    // على فقاعتها. وقفلُه كان يمنع كتابة رسالة ثانية قبل
+                    // وصول الأولى — وهو ما لا يفعله أي تطبيق مراسلة.
+                    suffixIcon: _SendButton(onTap: _send),
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 40,
                     ),
-                  ],
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: BorderSide(color: cs.outlineVariant),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: BorderSide(color: cs.outlineVariant),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderSide: BorderSide(color: cs.primary, width: 1.5),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -846,7 +837,6 @@ class _MessageBubble extends StatelessWidget {
                 message.senderName,
                 style: context.text.labelSmall?.copyWith(
                   color: cs.primary,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -946,6 +936,43 @@ class _JumpToBottomButton extends StatelessWidget {
 }
 
 // شريط الردّ فوق حقل الكتابة: يقول على ماذا تردّ، ويسمح بالتراجع.
+// زرّ الإرسال داخل الحقل — قرصٌ مصمت بلون العلامة في نهاية القراءة.
+// حجمه ٣٢ داخل خانةٍ ٤٤×٤٠، فيبقى هدف اللمس مريحاً ولا يلامس الحدّ.
+//
+// الأيقونة طائرةٌ ورقية بخطٍّ مفتوح (Lucide) تشير إلى اليسار: مثلّث
+// Material المصمت كان يُقرأ سهمَ رجوعٍ أو زرَّ تشغيل، لا إرسالاً.
+class _SendButton extends StatelessWidget {
+  const _SendButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.xs),
+      child: Tooltip(
+        message: 'إرسال',
+        child: Material(
+          color: cs.primary,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 34,
+              height: 34,
+              child: Center(
+                child: AppIcon(AppIcons.sendRtl, size: 17, color: cs.onPrimary),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReplyComposerBar extends StatelessWidget {
   const _ReplyComposerBar({required this.message, required this.onCancel});
 
@@ -1038,10 +1065,7 @@ class _QuotedMessage extends StatelessWidget {
         children: [
           Text(
             reply.senderName,
-            style: context.text.labelSmall?.copyWith(
-              color: accent,
-              fontWeight: FontWeight.w700,
-            ),
+            style: context.text.labelSmall?.copyWith(color: accent),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

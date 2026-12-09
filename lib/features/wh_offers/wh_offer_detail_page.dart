@@ -7,6 +7,7 @@ import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
+import 'package:tawrid_app/shared/widgets/coverage_text.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
 import 'package:tawrid_app/shared/widgets/app_states.dart';
@@ -178,12 +179,31 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
                         'إلى ${formatSmartTimestamp(o.expiresAt!)}',
               ),
               const SizedBox(height: 6),
-              _Line(
-                icon: Icons.place_outlined,
-                text: o.targetRegions.isEmpty
-                    ? 'المناطق المستهدفة: كل مناطق خدمتك'
-                    : 'المناطق المستهدفة: '
-                        '${o.targetRegions.map((r) => r.label).join(' · ')}',
+              // القائمة مطويّة: مئتا منطقةٍ هنا كانت تدفع الأصناف والسعر
+              // خارج الشاشة.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.place_outlined,
+                      size: 15,
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: CoverageText(
+                      labels: o.targetRegions.map((r) => r.label).toList(),
+                      prefix: 'المناطق المستهدفة: ',
+                      emptyText: 'المناطق المستهدفة: كل مناطق خدمتك',
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               _Line(

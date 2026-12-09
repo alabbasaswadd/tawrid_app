@@ -407,7 +407,6 @@ class _StepIndicator extends StatelessWidget {
                       '${step + 1}',
                       style: context.text.labelSmall?.copyWith(
                         color: isActive ? cs.onPrimary : cs.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
                       ),
                     ),
             ),
@@ -419,7 +418,7 @@ class _StepIndicator extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: context.text.labelSmall?.copyWith(
                   color: isActive ? cs.primary : cs.onSurfaceVariant,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w400,
+                  fontWeight: isActive ? FontWeight.w600 : null,
                 ),
               ),
             ),

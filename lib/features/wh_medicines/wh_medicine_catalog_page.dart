@@ -64,7 +64,12 @@ class _WhMedicineCatalogPageState extends ConsumerState<WhMedicineCatalogPage> {
     });
     try {
       final mine = await ref.read(warehouseMedicineRepositoryProvider).getMine();
-      _addedCatalogIds = mine.map((m) => m.catalogItemId).toSet();
+      // الأصناف الحرّة (المستوردة بلا مطابقة) بلا معرّف كتالوج،
+      // فلا تُحسب «مُضافة» في شاشة الكتالوج.
+      _addedCatalogIds = mine
+          .map((m) => m.catalogItemId)
+          .whereType<String>()
+          .toSet();
       await _runSearch(reset: true);
     } catch (e) {
       setState(() {

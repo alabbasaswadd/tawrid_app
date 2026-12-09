@@ -18,12 +18,66 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
   bool _govExpanded = true;
   bool _itemSelected = true;
   final Set<String> _cities = {'سراقب'};
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Scaffold(
+      key: _scaffoldKey,
       appBar: const InnerTopBar(title: 'نظام التصميم'),
+      drawer: AppDrawer(
+        title: 'صيدلية النور',
+        subtitle: 'إدلب · ٠٩٣٣ ١٢٣ ٤٥٦',
+        avatarIcon: AppIcons.pill,
+        onHeaderTap: () {},
+        sections: [
+          AppDrawerSection(
+            items: [
+              AppDrawerItem(
+                icon: AppIcons.home,
+                label: 'الرئيسية',
+                selected: true,
+                onTap: () {},
+              ),
+              AppDrawerItem(
+                icon: AppIcons.clipboardList,
+                label: 'الطلبيات',
+                onTap: () {},
+              ),
+              AppDrawerItem(
+                icon: AppIcons.messageSquare,
+                label: 'الرسائل',
+                showBadge: true,
+                onTap: () {},
+              ),
+            ],
+          ),
+          AppDrawerSection(
+            label: 'الشراء',
+            items: [
+              AppDrawerItem(
+                icon: AppIcons.warehouse,
+                label: 'كاتالوج المستودعات',
+                onTap: () {},
+              ),
+              AppDrawerItem(
+                icon: AppIcons.shoppingCart,
+                label: 'السلّة',
+                onTap: () {},
+              ),
+            ],
+          ),
+        ],
+        footer: [
+          AppDrawerItem(
+            icon: AppIcons.logOut,
+            label: 'تسجيل الخروج',
+            tone: AppDrawerItemTone.danger,
+            onTap: () {},
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.page,
@@ -327,6 +381,13 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
                 ],
               ),
             ),
+
+          _section(context, 'الدرج الجانبي'),
+          AppButton(
+            label: 'افتح الدرج الجانبي',
+            variant: AppButtonVariant.outline,
+            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          ),
 
           _section(context, 'الأيقونات'),
           Wrap(

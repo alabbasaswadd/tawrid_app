@@ -15,7 +15,11 @@ import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // الملف الشخصي للمستودع: بطاقة بيانات + محرّر مناطق التغطية (قابل للتعديل والحفظ).
 class WhProfilePage extends ConsumerStatefulWidget {
-  const WhProfilePage({super.key});
+  const WhProfilePage({this.startInEdit = false, super.key});
+
+  /// يفتح الشاشة والحقول مفتوحة للتحرير — لزرّ «تعديل» في بطاقة الهوية:
+  /// من ضغطه قرّر أن يُعدّل، فلا يُطلب منه الضغط مرّتين.
+  final bool startInEdit;
 
   @override
   ConsumerState<WhProfilePage> createState() => _WhProfilePageState();
@@ -28,7 +32,7 @@ class _WhProfilePageState extends ConsumerState<WhProfilePage> {
   Set<String> _savedSelection = {};
 
   bool _loading = true;
-  bool _editing = false;
+  late bool _editing = widget.startInEdit;
   bool _saving = false;
   bool _savingProfile = false;
   ApiException? _error;

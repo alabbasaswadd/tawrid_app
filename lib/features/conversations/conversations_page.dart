@@ -133,7 +133,10 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const InnerTopBar(title: 'المحادثات'),
+      appBar: const InnerTopBar(
+        title: 'المحادثات',
+        leading: DrawerMenuButton(bordered: true),
+      ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
   }
@@ -242,7 +245,7 @@ class _ConversationTile extends StatelessWidget {
       title: Text(
         conversation.otherPartyName,
         style: context.text.titleSmall?.copyWith(
-          fontWeight: hasUnread ? FontWeight.w700 : FontWeight.w500,
+          fontWeight: hasUnread ? FontWeight.w600 : null,
         ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -284,7 +287,6 @@ class _ConversationTile extends StatelessWidget {
                     : '${conversation.unreadCount}',
                 style: context.text.labelSmall?.copyWith(
                   color: cs.onPrimary,
-                  fontWeight: FontWeight.bold,
                 ),
                 textAlign: TextAlign.center,
               ),

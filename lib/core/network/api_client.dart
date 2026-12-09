@@ -63,6 +63,28 @@ class ApiClient {
     return _unwrap(res.data);
   }
 
+  /// رفع ملف كـ multipart — للاستيراد. الملف يُرسَل كما هو والخادم
+  /// يقرؤه: لا قارئ Excel في التطبيق ولا مفتاح وكيل على الجهاز.
+  Future<dynamic> postFile(
+    String path, {
+    required List<int> bytes,
+    required String fileName,
+    String field = 'file',
+    void Function(int sent, int total)? onProgress,
+  }) async {
+    final form = FormData.fromMap({
+      field: MultipartFile.fromBytes(bytes, filename: fileName),
+    });
+
+    final res = await _dio.post(
+      path,
+      data: form,
+      options: Options(contentType: 'multipart/form-data'),
+      onSendProgress: onProgress,
+    );
+    return _unwrap(res.data);
+  }
+
   Future<dynamic> put(String path, {dynamic data}) async {
     final res = await _dio.put(path, data: data);
     return _unwrap(res.data);

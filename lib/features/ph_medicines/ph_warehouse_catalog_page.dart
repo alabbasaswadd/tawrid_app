@@ -578,7 +578,6 @@ class _WhCatalogCard extends StatelessWidget {
                       r.warehouseLabel,
                       style: context.text.bodySmall?.copyWith(
                         color: cs.primary,
-                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

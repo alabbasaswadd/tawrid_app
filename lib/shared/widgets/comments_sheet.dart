@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tawrid_app/app/theme/app_colors.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
@@ -6,7 +8,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
 import 'package:tawrid_app/shared/widgets/app_states.dart';
-import 'package:tawrid_app/shared/ui/app_shimmer.dart';
 
 // ورقة تعليقات عامة — تُعاد استخدامها لأي مصدر تعليقات (عرض بيع، طلب تسعير،
 // إعلان) عبر تمرير دالّتَي التحميل والإضافة فقط.
@@ -114,23 +115,63 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 Expanded(child: _buildList(scrollController)),
                 const Divider(height: 1),
                 const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _controller,
-                        decoration: const InputDecoration(hintText: 'أضف تعليقاً...'),
-                        onSubmitted: (_) => _send(),
+                // الأيقونة داخل الحقل لا بجانبه — صفٌّ من عنصرين يقتطع
+                // من عرض الكتابة ويترك فجوةً بينهما.
+                TextField(
+                  controller: _controller,
+                  onSubmitted: (_) => _send(),
+                  decoration: InputDecoration(
+                    hintText: 'أضف تعليقاً...',
+                    isDense: true,
+                    contentPadding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.xs,
+                      AppSpacing.sm,
+                    ),
+                    suffixIcon: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        end: AppSpacing.xs,
                       ),
+                      child: _sending
+                          ? const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : Material(
+                              color: context.colors.primary,
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _send,
+                                child: SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: Center(
+                                    child: AppIcon(
+                                      AppIcons.sendRtl,
+                                      size: 17,
+                                      color: context.colors.onPrimary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                     ),
-                    IconButton(
-                      icon: _sending
-                          ? const SizedBox(
-                              width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.send, color: TawridColors.warehouse),
-                      onPressed: _sending ? null : _send,
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: 44,
+                      minHeight: 40,
                     ),
-                  ],
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -171,17 +212,17 @@ class _CommentsSheetState extends State<CommentsSheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(c.authorName,
-                    style: GoogleFonts.tajawal(
-                        fontWeight: FontWeight.w700,
+                    style: GoogleFonts.cairo(
+                        fontWeight: FontWeight.w600,
                         fontSize: 12,
                         color: TawridColors.textPrimary)),
                 const SizedBox(height: 2),
                 Text(c.content,
-                    style: GoogleFonts.tajawal(
+                    style: GoogleFonts.cairo(
                         fontSize: 13, color: TawridColors.textPrimary)),
                 const SizedBox(height: 2),
                 Text(formatSmartTimestamp(c.createdOn),
-                    style: GoogleFonts.tajawal(fontSize: 11, color: TawridColors.hint)),
+                    style: GoogleFonts.cairo(fontSize: 11, color: TawridColors.hint)),
               ],
             ),
           ),

@@ -115,6 +115,7 @@ class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const DrawerMenuButton(),
         title: const Text('الطلبات الواردة'),
         actions: [
           IconButton(

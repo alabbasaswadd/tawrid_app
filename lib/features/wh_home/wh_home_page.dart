@@ -184,6 +184,16 @@ class _WhHomePageState extends ConsumerState<WhHomePage> {
           },
         ),
 
+        // استيراد المخزون — مدخلُه في الرئيسية لا في الدرج وحده: هو أوّل
+        // ما يفعله مستودعٌ جديد، ومن دونه «أدويتي» فارغة فلا عرضَ يُنشأ.
+        const SizedBox(height: AppSpacing.md),
+        _ImportBanner(
+          onTap: () async {
+            await context.push(TRoutes.whImportInventory);
+            if (mounted) await _load(silent: true);
+          },
+        ),
+
         const SizedBox(height: AppSpacing.lg),
         AppSectionHeader(
           title: 'الطلبات الجديدة',
@@ -261,6 +271,81 @@ class _ExpiryAlert extends StatelessWidget {
 }
 
 // بانر "قيد التجهيز" — شريط صغير يُعرض بدل عدّاد الشبكة عند وجود طلبات تُعالَج.
+// مدخل استيراد المخزون — سطرٌ واحد يقول ما يفعله ولمَن.
+//
+// بطاقةٌ لا زرّ: الزرّ الثالث على التوالي يختفي بين سابقيه، والبطاقة
+// بسطر شرحها تقول لماذا يُضغط — «حدّث مخزونك من ملف جردك» تعني لصاحب
+// المستودع أكثر ممّا تعنيه كلمة «استيراد» وحدها.
+class _ImportBanner extends StatelessWidget {
+  const _ImportBanner({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = context.colors;
+    final tk = context.tokens;
+
+    return Material(
+      color: cs.surface,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: cs.outline),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: tk.brandSurfaceSubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Center(
+                  child: AppIcon(AppIcons.fileUp, size: 18, color: cs.primary),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'استورد أدويتك بالذكاء الاصطناعي',
+                      style: context.text.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'ارفع ملف جردك ويتكفّل الباقي — ثم تراجع ما استخرجه',
+                      style: context.text.labelSmall?.copyWith(color: tk.hint),
+                      maxLines: 2,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              AppIcon(
+                AppIcons.chevronForwardRtl,
+                size: 16,
+                color: cs.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ProcessingChip extends StatelessWidget {
   const _ProcessingChip({required this.count, required this.onTap});
   final int count;
@@ -285,7 +370,14 @@ class _ProcessingChip extends StatelessWidget {
               AppIcon(AppIcons.clock, size: 16, color: cs.primary),
               const SizedBox(width: AppSpacing.xs),
               Text(
-                'في سلتك $count ${count == 1 ? 'طلب' : 'طلبات'} قيد التجهيز',
+                // «في سلتك» نصُّ الصيدلي: المستودع لا سلّة له، وهذه
+                // طلباتٌ واردةٌ إليه لا مشترياتٌ له.
+                switch (count) {
+                  1 => 'طلب واحد قيد التجهيز',
+                  2 => 'طلبان قيد التجهيز',
+                  _ when count <= 10 => '$count طلبات قيد التجهيز',
+                  _ => '$count طلباً قيد التجهيز',
+                },
                 style: context.text.bodySmall?.copyWith(color: cs.primary),
               ),
               const SizedBox(width: AppSpacing.xs),

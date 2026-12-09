@@ -137,45 +137,6 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
     }
   }
 
-  void _showExportSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('تصدير الطلب', style: context.text.titleMedium),
-              const SizedBox(height: AppSpacing.lg),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('تصدير إلى PDF', style: context.text.bodyMedium),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _exportPdf();
-                },
-              ),
-              const Divider(height: 1),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('تصدير إلى Excel', style: context.text.bodyMedium),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  AppSnackbar.show(context, 'جاري تطوير تصدير Excel');
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _exportPdf() async {
     final order = _order;
     if (order == null) return;
@@ -193,12 +154,20 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        leading: const DrawerMenuButton(),
         title: const Text('تفاصيل الطلب'),
+        // أيقونةٌ تُصدّر مباشرةً، بلا ورقةٍ تعرض خيارين أحدهما «قيد
+        // التطوير»: نقرتان ورسالةُ اعتذار بدل نقرةٍ تفعل الشيء.
         actions: [
           if (_order != null)
-            TextButton(
-              onPressed: _showExportSheet,
-              child: const Text('تصدير'),
+            IconButton(
+              tooltip: 'تصدير PDF',
+              onPressed: _exportPdf,
+              icon: AppIcon(
+                AppIcons.fileDown,
+                size: 20,
+                color: context.colors.onSurface,
+              ),
             ),
         ],
       ),

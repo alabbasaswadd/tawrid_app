@@ -73,7 +73,7 @@ class AppSegmentedToggle extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: context.text.labelMedium?.copyWith(
                   color: active ? cs.onPrimary : cs.onSurfaceVariant,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                  fontWeight: active ? FontWeight.w600 : null,
                 ),
               ),
             ),

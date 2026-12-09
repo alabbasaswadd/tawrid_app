@@ -69,6 +69,20 @@ class _OfferFilters {
     dosageForm != null,
   ].where((e) => e).length;
 
+  // المقارنة بالقيمة: ورقة الفلاتر تحتاج أن تعرف هل تغيّر شيء عن الحالة
+  // التي فُتحت عليها، و«تطبيق» بلا تغييرٍ إغلاقٌ بثوب إجراء.
+  @override
+  bool operator ==(Object other) =>
+      other is _OfferFilters &&
+      other.quick == quick &&
+      other.sort == sort &&
+      other.minPrice == minPrice &&
+      other.maxPrice == maxPrice &&
+      other.dosageForm == dosageForm;
+
+  @override
+  int get hashCode => Object.hash(quick, sort, minPrice, maxPrice, dosageForm);
+
   _OfferFilters copyWith({
     _QuickFilter? quick,
     OfferSort? sort,
@@ -428,6 +442,10 @@ class _OffersTopBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: Row(
           children: [
+            if (AppDrawerScope.isAvailable(context)) ...[
+              const DrawerMenuButton(),
+              const SizedBox(width: AppSpacing.md),
+            ],
             Expanded(child: Text('العروض', style: context.text.headlineSmall)),
             // الشارة تخرج عن حدود الزر، فـ clipBehavior لا بدّ أن يسمح بذلك
             // وإلا قُصَّت — وهو ما حدث في نسخة سابقة.
@@ -509,29 +527,45 @@ class _FilterSheetState extends State<_FilterSheet> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    // حقلا السعر خارج `_draft`، فلا يُعيدان البناء وحدهما — ولولا الاستماع
+    // لبقي «تطبيق» معطّلاً بعد كتابة سعر.
+    _min.addListener(_onPriceChanged);
+    _max.addListener(_onPriceChanged);
+  }
+
+  void _onPriceChanged() => setState(() {});
+
+  @override
   void dispose() {
+    _min.removeListener(_onPriceChanged);
+    _max.removeListener(_onPriceChanged);
     _min.dispose();
     _max.dispose();
     super.dispose();
   }
 
+  /// المسوّدة كاملةً — بما فيها حقلا السعر النصّيان.
+  _OfferFilters get _current => _OfferFilters(
+        quick: _draft.quick,
+        sort: _draft.sort,
+        minPrice: double.tryParse(_min.text.trim()),
+        maxPrice: double.tryParse(_max.text.trim()),
+        dosageForm: _draft.dosageForm,
+      );
+
+  bool get _changed => _current != widget.initial;
+
   void _apply() {
-    final minV = double.tryParse(_min.text.trim());
-    final maxV = double.tryParse(_max.text.trim());
-    if (minV != null && maxV != null && minV > maxV) {
+    final f = _current;
+    if (f.minPrice != null &&
+        f.maxPrice != null &&
+        f.minPrice! > f.maxPrice!) {
       AppSnackbar.error(context, 'الحد الأدنى أكبر من الحد الأعلى');
       return;
     }
-    Navigator.pop(
-      context,
-      _OfferFilters(
-        quick: _draft.quick,
-        sort: _draft.sort,
-        minPrice: minV,
-        maxPrice: maxV,
-        dosageForm: _draft.dosageForm,
-      ),
-    );
+    Navigator.pop(context, f);
   }
 
   @override
@@ -670,7 +704,9 @@ class _FilterSheetState extends State<_FilterSheet> {
               style: context.text.labelSmall?.copyWith(color: tk.hint),
             ),
             const SizedBox(height: AppSpacing.sm),
-            AppButton(label: 'تطبيق', onPressed: _apply),
+            // معطَّل ما لم يتغيّر شيء: ضغطةٌ لا تفعل إلا الإغلاق تُعلّم
+            // المستخدم أن الزرّ قد لا يعني شيئاً.
+            AppButton(label: 'تطبيق', onPressed: _changed ? _apply : null),
           ],
         ),
       ),

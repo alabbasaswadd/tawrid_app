@@ -11,6 +11,7 @@ import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
+import 'package:tawrid_app/shared/widgets/coverage_text.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/chat_sheet.dart';
@@ -463,9 +464,9 @@ class _HeaderCard extends StatelessWidget {
             const SizedBox(height: 10),
             Divider(color: cs.outline),
             const SizedBox(height: 10),
-            Text(
-              'يغطي: ${offer.targetRegions.map((r) => r.label).join(' · ')}',
-              style: context.text.labelSmall?.copyWith(color: tk.hint),
+            CoverageText(
+              labels: offer.targetRegions.map((r) => r.label).toList(),
+              prefix: 'يغطي: ',
             ),
           ],
         ],
