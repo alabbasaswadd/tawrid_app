@@ -177,8 +177,8 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
                 child: _ActionTile(
                   icon: AppIcons.search,
                   label: 'بحث الأسعار',
-                  subtitle: 'قارن سعر الدواء عبر المستودعات',
-                  action: 'قارن واشترِ',
+                  subtitle: 'ابحث عن دواء وقارن أسعار المستودعات',
+                  action: 'قارن وأضف للسلّة',
                   compact: true,
                   onTap: () => context.push(TRoutes.phPriceSearch),
                 ),
@@ -186,16 +186,9 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        // «طلبية جديدة» وحدها في سطرها: هي الإجراء البارز (primary)، ولو
-        // قاسمت الصفَّ غيرَها لصارت نظيرةً لما هي أهمّ منه.
-        _ActionTile(
-          icon: AppIcons.package,
-          label: 'طلبية جديدة',
-          subtitle: 'ابحث عن دواء، قارن أسعار المستودعات، وأضفه إلى السلّة',
-          primary: true,
-          onTap: () => context.push(TRoutes.phPriceSearch),
-        ),
+        // «طلبية جديدة» حُذفت: كانت تفتح بحث الأسعار نفسه الذي تفتحه
+        // البلاطة أعلاه — زرّان بوعدين مختلفين ونتيجة واحدة. وبقيت
+        // «بحث الأسعار» لأن اسمها يطابق الشاشة التي تصل إليها.
 
         // بلاطة «طلب تسعير» — مخفيّة بمفتاح الميزة، والمسار والشاشات
         // باقية كما هي (تُفتح من الإشعارات).
@@ -386,7 +379,6 @@ class _ActionTile extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.action,
-    this.primary = false,
     this.compact = false,
   });
 
@@ -398,8 +390,6 @@ class _ActionTile extends StatelessWidget {
   /// الضغط، فتُقرأ البلاطة زرّاً لا بطاقةَ عنوان.
   final String? action;
 
-  final bool primary;
-
   /// وضعٌ رأسيّ ضيّق: بلاطتان في صفٍّ واحد بدل بلاطةٍ بعرض الصفحة.
   final bool compact;
 
@@ -410,14 +400,14 @@ class _ActionTile extends StatelessWidget {
     final cs = context.colors;
     final tk = context.tokens;
 
-    final fg = primary ? cs.onPrimary : cs.onSurface;
-    final iconBg = primary ? cs.onPrimary.withValues(alpha: 0.16) : cs.primary;
-    final iconFg = primary ? cs.onPrimary : cs.onPrimary;
+    final fg = cs.onSurface;
+    final iconBg = cs.primary;
+    final iconFg = cs.onPrimary;
 
     if (compact) return _buildCompact(context, cs, tk, fg, iconBg, iconFg);
 
     return Material(
-      color: primary ? cs.primary : cs.surface,
+      color: cs.surface,
       borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         onTap: onTap,
@@ -425,24 +415,20 @@ class _ActionTile extends StatelessWidget {
         child: Ink(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: primary ? cs.primary : cs.outline),
-            boxShadow: tk.cardShadow,
+            border: Border.all(color: cs.outline),
           ),
-          padding: EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: primary ? 14 : AppSpacing.md,
-          ),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Row(
             children: [
               Container(
-                width: primary ? 40 : 32,
-                height: primary ? 40 : 32,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: iconBg,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
                 child: Center(
-                  child: AppIcon(icon, size: primary ? 20 : 16, color: iconFg),
+                  child: AppIcon(icon, size: 16, color: iconFg),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -453,11 +439,7 @@ class _ActionTile extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style:
-                          (primary
-                                  ? context.text.titleMedium
-                                  : context.text.titleSmall)
-                              ?.copyWith(color: fg),
+                      style: context.text.titleSmall?.copyWith(color: fg),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -466,7 +448,7 @@ class _ActionTile extends StatelessWidget {
                       Text(
                         subtitle!,
                         style: context.text.labelSmall?.copyWith(
-                          color: primary ? fg.withValues(alpha: 0.78) : tk.hint,
+                          color: tk.hint,
                           height: 1.35,
                         ),
                         maxLines: 2,
@@ -475,10 +457,8 @@ class _ActionTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (primary) ...[
-                const SizedBox(width: AppSpacing.sm),
-                AppIcon(AppIcons.chevronForwardRtl, size: 16, color: fg),
-              ],
+              const SizedBox(width: AppSpacing.sm),
+              AppIcon(AppIcons.chevronForwardRtl, size: 16, color: cs.primary),
             ],
           ),
         ),

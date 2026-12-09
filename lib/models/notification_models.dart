@@ -18,6 +18,7 @@ enum NotificationType {
   warehouseAnnouncement(9),
   newOrderMessage(10),
   newDirectMessage(11),
+  inventoryImportFinished(12),
   general(99),
   unknown(-1);
 

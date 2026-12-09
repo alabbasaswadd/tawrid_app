@@ -40,6 +40,9 @@ dependencies:
   # Logging
   logger: ^2.7.0
 
+  # اختيار ملف الجرد للاستيراد
+  file_picker: ^8.1.7
+
   # مسح الباركود بالكاميرا
   mobile_scanner: ^5.2.3
 

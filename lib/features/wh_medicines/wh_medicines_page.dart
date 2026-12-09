@@ -33,15 +33,34 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
   String _query = '';
   Timer? _debounce;
 
+  /// حجم الصفحة. الخادم يسقف الردّ بمئة، فطلبُ أكثر لا يعود بأكثر.
+  static const int _pageSize = 50;
+
+  final _scroll = ScrollController();
+
+  /// يُحمَّل الآن ما بعد المعروض.
+  bool _loadingMore = false;
+
+  /// آخر صفحةٍ عادت أقصرَ من حجمها — فلا مزيد خلفها.
+  bool _endReached = false;
+
   @override
   void initState() {
     super.initState();
+    // التحميل عند الاقتراب من القاع لا عند بلوغه: الانتظار بعد آخر
+    // بطاقةٍ يُقرأ نهايةً للقائمة، لا تمهيداً لما بعدها.
+    _scroll.addListener(() {
+      if (!_scroll.hasClients) return;
+      final remaining = _scroll.position.maxScrollExtent - _scroll.offset;
+      if (remaining < 600) _loadMore();
+    });
     _load();
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -49,15 +68,17 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
     setState(() {
       if (!silent) _loading = true;
       _error = null;
+      _endReached = false;
     });
     try {
       final list = await ref
           .read(warehouseMedicineRepositoryProvider)
-          .getMine(search: _query, limit: 50);
+          .getMine(search: _query, limit: _pageSize);
       if (!mounted) return;
       setState(() {
         _items = list;
         _loading = false;
+        _endReached = list.length < _pageSize;
       });
     } catch (e) {
       if (!mounted) return;
@@ -65,6 +86,36 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
         _error = ApiException.from(e);
         _loading = false;
       });
+    }
+  }
+
+  /// الصفحة التالية — تُلحَق بما وصل، ولا تُعيد بناء القائمة.
+  ///
+  /// مستودعٌ بألف صنف كان يرى خمسين منها ولا سبيل إلى الباقي: لا زرّ
+  /// «المزيد» ولا تحميلٌ عند التمرير. فما بعد الخمسين كان موجوداً في
+  /// الخادم ومفقوداً من الشاشة.
+  Future<void> _loadMore() async {
+    if (_loadingMore || _endReached || _loading || _error != null) return;
+    final current = _items;
+    if (current == null || current.isEmpty) return;
+
+    setState(() => _loadingMore = true);
+    try {
+      final next = await ref
+          .read(warehouseMedicineRepositoryProvider)
+          .getMine(search: _query, limit: _pageSize, offset: current.length);
+      if (!mounted) return;
+      setState(() {
+        // الفلترة بالمعرّف: صفحتان متتاليتان قد تتداخلان إن تغيّر
+        // الترتيب بينهما، فيظهر الصنف مرّتين.
+        final seen = current.map((m) => m.id).toSet();
+        _items = [...current, ...next.where((m) => seen.add(m.id))];
+        _loadingMore = false;
+        _endReached = next.length < _pageSize;
+      });
+    } catch (_) {
+      // فشل صفحةٍ تالية لا يُسقط ما وصل — تُعاد المحاولة بتمريرةٍ أخرى.
+      if (mounted) setState(() => _loadingMore = false);
     }
   }
 
@@ -302,6 +353,7 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
     final tk = context.tokens;
 
     return ListView(
+      controller: _scroll,
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.page, 0, AppSpacing.page, AppSpacing.x3l),
       children: [
@@ -314,6 +366,31 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
               onEditPrice: () => _editPrice(m),
             ),
           ),
+
+        // ذيل القائمة: دوّارةٌ ما دام هناك مزيد، ثم سطرٌ يقول إنه النهاية
+        // — فلا يُترك المستخدم يُمرّر بحثاً عمّا انتهى.
+        if (_loadingMore)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        else if (_endReached && items.length > _pageSize)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: Center(
+              child: Text(
+                'عُرضت كل أدويتك (${items.length})',
+                style: context.text.labelSmall?.copyWith(color: tk.hint),
+              ),
+            ),
+          ),
+
         const SizedBox(height: AppSpacing.xs),
         // توضيح ما تعنيه القائمة فعلاً — ليست مخزوناً بكميات وأسعار.
         Text(

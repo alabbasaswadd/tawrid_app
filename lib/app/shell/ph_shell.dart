@@ -114,6 +114,7 @@ class _PhShellState extends ConsumerState<PhShell>
           avatarIcon: AppIcons.pill,
           onHeaderTap: () => _push(TRoutes.phProfile),
           sections: [
+            // بلا عنوان: وجهات اليوم — ما يُفتح كل يوم بلا تفكير.
             AppDrawerSection(
               items: [
                 AppDrawerItem(
@@ -135,6 +136,23 @@ class _PhShellState extends ConsumerState<PhShell>
                   showBadge: hasUnread,
                   onTap: () => _goBranch(2),
                 ),
+              ],
+            ),
+            // مهمّةٌ واحدة: «أين أجد الدواء وبكم؟» — من البحث عن السعر
+            // إلى العرض الجاهز إلى المرجع الدوائي.
+            AppDrawerSection(
+              label: 'الشراء',
+              items: [
+                AppDrawerItem(
+                  icon: AppIcons.search,
+                  label: 'بحث الأسعار',
+                  onTap: () => _push(TRoutes.phPriceSearch),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.warehouse,
+                  label: 'كاتالوج المستودعات',
+                  onTap: () => _push(TRoutes.phWarehouseCatalog),
+                ),
                 AppDrawerItem(
                   icon: AppIcons.tag,
                   label: 'العروض',
@@ -142,54 +160,28 @@ class _PhShellState extends ConsumerState<PhShell>
                   onTap: () => _goBranch(3),
                 ),
                 AppDrawerItem(
-                  icon: AppIcons.user,
-                  label: 'حسابي',
-                  selected: current == 4,
-                  onTap: () => _goBranch(4),
-                ),
-              ],
-            ),
-            AppDrawerSection(
-              label: 'الشراء',
-              items: [
-                AppDrawerItem(
-                  icon: AppIcons.warehouse,
-                  label: 'كاتالوج المستودعات',
-                  onTap: () => _push(TRoutes.phWarehouseCatalog),
-                ),
-                AppDrawerItem(
-                  icon: AppIcons.search,
-                  label: 'بحث الأسعار',
-                  onTap: () => _push(TRoutes.phPriceSearch),
-                ),
-                // المرجع الدوائي — خرج مدخلُه من الرئيسية لصالح «بحث
-                // الأسعار»، والشاشة قائمة فبقي له مدخلٌ هنا.
-                AppDrawerItem(
                   icon: AppIcons.pill,
                   label: 'كتالوج الأدوية',
                   onTap: () => _push(TRoutes.phMedicineSearch),
                 ),
-                AppDrawerItem(
-                  icon: AppIcons.shoppingCart,
-                  label: 'السلّة',
-                  onTap: () => _push(TRoutes.phCart),
-                ),
               ],
             ),
+            // سوقٌ بين الزملاء لا بين صيدليةٍ ومستودع — مهمّةٌ أخرى
+            // بطرفٍ آخر، فلها عنوانها ولو كان تحتها سطرٌ واحد.
             AppDrawerSection(
-              label: 'أدواتي',
+              label: 'صيدلي إلى صيدلي',
               items: [
+                AppDrawerItem(
+                  icon: AppIcons.megaphone,
+                  label: 'إعلانات الصيادلة',
+                  onTap: () => _push(TRoutes.phListings),
+                ),
                 if (FeatureFlags.tenders)
                   AppDrawerItem(
                     icon: AppIcons.fileText,
                     label: 'طلبات التسعير',
                     onTap: () => _push(TRoutes.phTenders),
                   ),
-                AppDrawerItem(
-                  icon: AppIcons.megaphone,
-                  label: 'إعلانات الصيادلة',
-                  onTap: () => _push(TRoutes.phListings),
-                ),
                 if (FeatureFlags.purchaseReports)
                   AppDrawerItem(
                     icon: AppIcons.barChart,
@@ -209,7 +201,15 @@ class _PhShellState extends ConsumerState<PhShell>
               ],
             ),
           ],
+          // الذيل: «حسابي» ثم الخروج — ما يخصّ الحساب نفسه مجتمعٌ في
+          // قاع الدرج، بعيداً عن مجموعات العمل اليومي.
           footer: [
+            AppDrawerItem(
+              icon: AppIcons.user,
+              label: 'حسابي',
+              selected: current == 4,
+              onTap: () => _goBranch(4),
+            ),
             AppDrawerItem(
               icon: AppIcons.logOut,
               label: 'تسجيل الخروج',

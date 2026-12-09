@@ -3,7 +3,10 @@ import 'enums.dart';
 // دواء ضمن قائمة المستودع — مُدمَج ببيانات الكاتلوغ للعرض المباشر.
 class WarehouseMedicine {
   final String id;
-  final String catalogItemId;
+  /// معرّف صنف الكتالوج الوطني — **قد يغيب**: الاستيراد بلا مطابقة
+  /// يُدخل أصنافاً حرّةً باسمها وعيارها، فلا كتالوج لها. وقراءته نصّاً
+  /// غير قابلٍ للعدم كانت تُسقط الشاشة بـTypeError عند أوّل صنفٍ حرّ.
+  final String? catalogItemId;
 
   /// كود ساكو من الكتالوج الوطني — مرجع الصنف المعتمد.
   /// فارغ إن كان الخادم أقدم من إضافة الحقل، فيُخفى سطره بدل أن يظهر فارغاً.
@@ -48,7 +51,7 @@ class WarehouseMedicine {
 
   WarehouseMedicine({
     required this.id,
-    required this.catalogItemId,
+    this.catalogItemId,
     this.sakoCode = '',
     required this.brandName,
     required this.brandNameArabic,
@@ -68,8 +71,8 @@ class WarehouseMedicine {
   });
 
   factory WarehouseMedicine.fromJson(Map<String, dynamic> j) => WarehouseMedicine(
-        id: j['id'] as String,
-        catalogItemId: j['catalogItemId'] as String,
+        id: j['id'] as String? ?? '',
+        catalogItemId: j['catalogItemId'] as String?,
         sakoCode: j['sakoCode'] as String? ?? '',
         brandName: j['brandName'] as String? ?? '',
         brandNameArabic: j['brandNameArabic'] as String? ?? '',
@@ -85,7 +88,9 @@ class WarehouseMedicine {
         currency: j['currency'] as String? ?? 'SYP',
         catalogCurrency: j['catalogCurrency'] as String? ?? 'SYP',
         needsManualPrice: j['needsManualPrice'] as bool? ?? false,
-        createdOn: DateTime.parse(j['createdOn'] as String),
+        createdOn:
+            DateTime.tryParse(j['createdOn'] as String? ?? '') ??
+            DateTime.now(),
       );
 
   String get displayName => brandNameArabic.isNotEmpty ? brandNameArabic : brandName;

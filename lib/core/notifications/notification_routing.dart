@@ -50,6 +50,10 @@ String? notificationDestination({
     NotificationType.warehouseAnnouncement =>
       wh ? TRoutes.whOffers : TRoutes.phOffers,
 
+    // نتيجة مزامنة المخزون: المهمة نفسها لا شاشة لها بعد انتهائها —
+    // وما يريد صاحبها رؤيته هو أثرُها. فتُفتح «أدويتي».
+    NotificationType.inventoryImportFinished => wh ? TRoutes.whMedicines : null,
+
     NotificationType.general || NotificationType.unknown => null,
   };
 }

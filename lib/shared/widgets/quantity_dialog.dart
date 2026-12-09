@@ -248,8 +248,8 @@ Future<int?> showQuantityDialog(
                                             Text(
                                               free > 0
                                                   ? 'تحصل على '
-                                                      '${formatQuantity(free)} '
-                                                      '$unit مجاناً'
+                                                      '${formatQuantityWithUnit(free, unit)} '
+                                                      'مجاناً'
                                                   : 'لا بونص عند هذه الكمية',
                                               style:
                                                   ctx.text.titleSmall?.copyWith(
@@ -398,20 +398,20 @@ class _Summary extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _row(context, 'تدفع ثمن', '${formatQuantity(qty.toDouble())} $unit'),
+          _row(context, 'تدفع ثمن', formatQuantityWithUnit(qty, unit)),
           if (hasBonus) ...[
             const SizedBox(height: AppSpacing.xs),
             _row(
               context,
               'بونص مجاني',
-              '${formatQuantity(free)} $unit',
+              formatQuantityWithUnit(free, unit),
               color: tk.goldStrong,
             ),
             const SizedBox(height: AppSpacing.xs),
             _row(
               context,
               'تستلم فعلياً',
-              '${formatQuantity(qty + free)} $unit',
+              formatQuantityWithUnit(qty + free, unit),
               strong: true,
             ),
           ],

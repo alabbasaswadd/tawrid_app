@@ -195,8 +195,12 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
   // أصدق — ويبدأ العنوان عندها من هامش الصفحة مباشرةً.
   final bool showBack;
 
+  // ٦٠ تكفي سطرَ عنوانٍ وحده: حشوٌ رأسيّ ٢٠ يترك ٤٠ للمحتوى، والعنوان
+  // ٢٦. ومع سطرٍ فرعي (١٨) يصير المطلوب ٤٤ فيفيض الشريط بشريطٍ مشطوب —
+  // فيرتفع إلى ٧٢ متى وُجد السطر الثاني.
   @override
-  Size get preferredSize => const Size.fromHeight(60);
+  Size get preferredSize =>
+      Size.fromHeight(subtitle != null && subtitle!.isNotEmpty ? 72 : 60);
 
   // الجذر '/' يعيد توجيهه الموجِّه إلى رئيسية الجهة حسب الجلسة، فلا يحتاج
   // هذا المكوّن أن يعرف أصيدليةٌ هي أم مستودع.

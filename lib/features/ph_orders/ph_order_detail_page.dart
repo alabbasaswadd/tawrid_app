@@ -197,47 +197,6 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
     }
   }
 
-  void _showExportSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('تصدير الطلب', style: context.text.titleMedium),
-              const SizedBox(height: AppSpacing.lg),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('تصدير إلى Excel', style: context.text.bodyMedium),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('جاري تطوير التصدير إلى Excel')),
-                  );
-                },
-              ),
-              const Divider(height: 1),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('تصدير إلى PDF', style: context.text.bodyMedium),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _sharePdf();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -254,9 +213,16 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
               ),
             )
           else
-            TextButton(
-              onPressed: _loading ? null : _showExportSheet,
-              child: const Text('تصدير'),
+            // أيقونةٌ تُصدّر مباشرةً: الورقة كانت تعرض خيارين أحدهما
+            // «قيد التطوير» يردّ باعتذار — نقرتان بلا نتيجة.
+            IconButton(
+              tooltip: 'تصدير PDF',
+              onPressed: _loading ? null : _sharePdf,
+              icon: AppIcon(
+                AppIcons.fileDown,
+                size: 20,
+                color: context.colors.onSurface,
+              ),
             ),
         ],
       ),

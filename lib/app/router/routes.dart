@@ -100,6 +100,9 @@ abstract final class TRoutes {
   static String phWarehouseProfile(String id) => '/warehouses/$id';
   static const String whMedicines = '/wh/medicines';
   static const String whMedicineCatalog = '/wh/medicines/catalog';
+
+  // استيراد المخزون من ملف جرد — يقرؤه وكيل الـAI على الخادم.
+  static const String whImportInventory = '/wh/medicines/import';
   static const String whCreateOffer = '/wh/offers/create';
   static const String whSubmitTenderOfferPattern =
       '/wh/tenders/:tenderId/submit-offer';

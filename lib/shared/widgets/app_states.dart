@@ -271,9 +271,8 @@ class EmptyState extends StatelessWidget {
 // ثوانٍ لا يرى فيها المستخدم ما فعلته رسالتُه به. والرسالة إخبارٌ
 // عابر لا حوارٌ يُنتظر، فيكفيها ركنٌ يُلمح.
 class AppSnackbar {
-  /// أقصى عرضٍ للشريط. يتقلّص على الشاشات الضيّقة بهامشٍ ثابت، ولا
-  /// يتمدّد على العريضة فيصير لوحاً.
-  static const double _maxWidth = 300;
+  /// سقفٌ لا قياس: الشريط يأخذ قدر نصّه، وهذا حدّه الأعلى قبل أن يلتفّ.
+  static const double _maxWidth = 320;
 
   static void show(
     BuildContext context,
@@ -282,49 +281,61 @@ class AppSnackbar {
   }) {
     final messenger = ScaffoldMessenger.of(context);
     final bg = isError ? context.colors.error : context.tokens.success;
-    final width = MediaQuery.sizeOf(context).width;
-
-    // ما يُترك فارغاً في جهة بداية القراءة — يدفع الشريط إلى الركن
-    // المقابل. على شاشةٍ أضيق من العرض الأقصى يبقى هامشٌ صغير فقط.
-    final startGap = (width - _maxWidth - AppSpacing.md * 2)
-        .clamp(0.0, double.infinity);
 
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isError ? Icons.error_outline : Icons.check_circle_outline,
-              color: Colors.white,
-              size: 18,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: Text(
-                message,
-                style: context.text.bodySmall?.copyWith(color: Colors.white),
-                maxLines: 3,
+        // الشريط نفسه شفّافٌ بلا حشو، والحبّة في داخله هي ما يُرى.
+        //
+        // SnackBar يملأ ما بين هامشيه مهما قصُر نصّه، فرسالة «نُشر العرض»
+        // كانت تمدّ لوحاً أخضر فارغاً إلى منتصف الشاشة. ومحاذاة حبّةٍ
+        // بقياس محتواها داخل شريطٍ شفّاف هي السبيل الوحيد إلى عرضٍ يتبع
+        // النصّ — لا خيارَ عرضٍ في SnackBar يفعلها.
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        padding: EdgeInsets.zero,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(AppSpacing.md),
+        content: Align(
+          // نهاية القراءة — اليسار في RTL.
+          alignment: AlignmentDirectional.centerEnd,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _maxWidth),
+            child: Material(
+              color: bg,
+              elevation: 2,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isError
+                          ? Icons.error_outline
+                          : Icons.check_circle_outline,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Flexible(
+                      child: Text(
+                        message,
+                        style: context.text.bodySmall?.copyWith(
+                          color: Colors.white,
+                        ),
+                        maxLines: 3,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
         ),
-        backgroundColor: bg,
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsetsDirectional.only(
-          start: startGap,
-          end: AppSpacing.md,
-          bottom: AppSpacing.md,
-        ).resolve(Directionality.of(context)),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        elevation: 2,
         duration: const Duration(seconds: 3),
       ),
     );

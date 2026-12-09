@@ -111,6 +111,7 @@ class _WhShellState extends ConsumerState<WhShell>
           avatarIcon: AppIcons.warehouse,
           onHeaderTap: () => _push(TRoutes.whProfile),
           sections: [
+            // بلا عنوان: وجهات اليوم — ما يُفتح كل يوم بلا تفكير.
             AppDrawerSection(
               items: [
                 AppDrawerItem(
@@ -132,20 +133,9 @@ class _WhShellState extends ConsumerState<WhShell>
                   showBadge: hasUnread,
                   onTap: () => _goBranch(2),
                 ),
-                AppDrawerItem(
-                  icon: AppIcons.package,
-                  label: 'أدويتي',
-                  selected: current == 3,
-                  onTap: () => _goBranch(3),
-                ),
-                AppDrawerItem(
-                  icon: AppIcons.user,
-                  label: 'حسابي',
-                  selected: current == 4,
-                  onTap: () => _goBranch(4),
-                ),
               ],
             ),
+            // ما أعرضه على الصيدليات.
             AppDrawerSection(
               label: 'البيع',
               items: [
@@ -154,26 +144,38 @@ class _WhShellState extends ConsumerState<WhShell>
                   label: 'عروضي',
                   onTap: () => _push(TRoutes.whOffers),
                 ),
+                AppDrawerItem(
+                  icon: AppIcons.megaphone,
+                  label: 'إعلانات الخصم',
+                  onTap: () => _push(TRoutes.whAnnouncements),
+                ),
                 if (FeatureFlags.tenders)
                   AppDrawerItem(
                     icon: AppIcons.fileText,
                     label: 'طلبات التسعير',
                     onTap: () => _push(TRoutes.whTenders),
                   ),
-                AppDrawerItem(
-                  icon: AppIcons.megaphone,
-                  label: 'إعلانات الخصم',
-                  onTap: () => _push(TRoutes.whAnnouncements),
-                ),
               ],
             ),
+            // ما أملكه وما أختار منه — مخزوني والمرجع الذي يغذّيه.
             AppDrawerSection(
               label: 'الأدوية',
               items: [
                 AppDrawerItem(
+                  icon: AppIcons.package,
+                  label: 'أدويتي',
+                  selected: current == 3,
+                  onTap: () => _goBranch(3),
+                ),
+                AppDrawerItem(
                   icon: AppIcons.bookOpen,
                   label: 'الكتالوج العام',
                   onTap: () => _push(TRoutes.whMedicineCatalog),
+                ),
+                AppDrawerItem(
+                  icon: AppIcons.scanBarcode,
+                  label: 'استيراد أدويتك بالذكاء الاصطناعي',
+                  onTap: () => _push(TRoutes.whImportInventory),
                 ),
               ],
             ),
@@ -193,7 +195,15 @@ class _WhShellState extends ConsumerState<WhShell>
               ],
             ),
           ],
+          // الذيل: «حسابي» ثم الخروج — ما يخصّ الحساب نفسه مجتمعٌ في
+          // قاع الدرج، بعيداً عن مجموعات العمل اليومي.
           footer: [
+            AppDrawerItem(
+              icon: AppIcons.user,
+              label: 'حسابي',
+              selected: current == 4,
+              onTap: () => _goBranch(4),
+            ),
             AppDrawerItem(
               icon: AppIcons.logOut,
               label: 'تسجيل الخروج',

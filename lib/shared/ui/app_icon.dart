@@ -39,6 +39,11 @@ enum AppIcons {
   bookOpen('book_open'),
   barChart('bar_chart'),
   settings('settings'),
+  // طائرةُ الإرسال تشير إلى اليسار — جهة الإرسال في RTL.
+  // المرآة في الملف نفسه كما chevron_back_rtl.
+  sendRtl('send_rtl'),
+  fileUp('file_up'),
+  fileDown('file_down'),
   info('info');
 
   const AppIcons(this._name);

@@ -189,7 +189,8 @@
       "Bash(rm -f /tmp/flutter_run.log)",
       "Bash(nohup flutter run -d web-server --web-port=8711 --web-hostname=127.0.0.1)",
       "Read(//tmp/**)",
-      "Bash(break)"
+      "Bash(break)",
+      "Bash(git rev-list *)"
     ]
   }
 }
