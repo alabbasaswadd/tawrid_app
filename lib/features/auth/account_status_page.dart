@@ -9,7 +9,6 @@ import 'package:tawrid_app/core/session/pharmacy_session.dart';
 import 'package:tawrid_app/core/session/session_state.dart';
 import 'package:tawrid_app/core/session/warehouse_session.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // شاشة حالة الحساب — تحجب التطبيق عندما يكون الحساب قيد المراجعة أو مرفوضاً
 // (الراوتر يوجّه إليها تلقائياً). «تحديث الحالة» يسأل /auth/me ويحدّث الجلسة؛

@@ -8,7 +8,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/pharmacy_auth_models.dart';
 import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // الملف الشخصي للصيدلية: عرض البيانات وتعديل ما يقبله الخادم.
 class PhProfilePage extends ConsumerStatefulWidget {
@@ -97,13 +96,13 @@ class _PhProfilePageState extends ConsumerState<PhProfilePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الملف الشخصي'),
+      appBar: InnerTopBar(
+        title: 'الملف الشخصي',
         actions: [
           if (!_loading && _me != null)
             TextButton.icon(
               onPressed: () => setState(() => _editing = !_editing),
-              icon: Icon(_editing ? Icons.close : Icons.edit_outlined, size: 18),
+              icon: AppIcon(_editing ? AppIcons.x : AppIcons.pencil, size: 18),
               label: Text(_editing ? 'إلغاء' : 'تعديل'),
             ),
         ],
@@ -127,7 +126,7 @@ class _PhProfilePageState extends ConsumerState<PhProfilePage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final me = _me!;
     final cs = context.colors;
@@ -157,7 +156,7 @@ class _PhProfilePageState extends ConsumerState<PhProfilePage> {
                       color: Colors.white.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Icon(Icons.local_pharmacy_outlined, color: Colors.white, size: 28),
+                    child: const AppIcon(AppIcons.pill, color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -188,9 +187,9 @@ class _PhProfilePageState extends ConsumerState<PhProfilePage> {
                 ),
                 child: Column(
                   children: [
-                    _InfoRow(icon: Icons.email_outlined, text: me.email),
-                    _InfoRow(icon: Icons.phone_outlined, text: me.phone.isNotEmpty ? me.phone : '—'),
-                    _InfoRow(icon: Icons.place_outlined, text: me.address.isNotEmpty ? me.address : '—'),
+                    _InfoRow(icon: AppIcons.mail, text: me.email),
+                    _InfoRow(icon: AppIcons.phone, text: me.phone.isNotEmpty ? me.phone : '—'),
+                    _InfoRow(icon: AppIcons.mapPin, text: me.address.isNotEmpty ? me.address : '—'),
                   ],
                 ),
               ),
@@ -201,7 +200,7 @@ class _PhProfilePageState extends ConsumerState<PhProfilePage> {
         const SizedBox(height: AppSpacing.lg),
         AppSectionHeader(
           title: 'البيانات القابلة للتعديل',
-          icon: Icons.edit_outlined,
+          icon: AppIcons.pencil,
           subtitle: _editing ? 'عدّل الحقول التي تريد تغييرها' : 'اضغط تعديل في الأعلى للبدء',
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -259,7 +258,7 @@ class _PhProfilePageState extends ConsumerState<PhProfilePage> {
 
 class _InfoRow extends StatelessWidget {
   const _InfoRow({required this.icon, required this.text});
-  final IconData icon;
+  final AppIcons icon;
   final String text;
 
   @override
@@ -268,7 +267,7 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+          AppIcon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,

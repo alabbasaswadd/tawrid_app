@@ -244,29 +244,9 @@ abstract final class AppTheme {
         ),
       ),
 
-      navigationBarTheme: NavigationBarThemeData(
-        height: 68,
-        elevation: 0,
-        backgroundColor: surface,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        iconTheme: WidgetStateProperty.resolveWith(
-          (states) => IconThemeData(
-            size: 24,
-            color: states.contains(WidgetState.selected)
-                ? brand
-                : textSecondary,
-          ),
-        ),
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => textTheme.labelSmall?.copyWith(
-            color: states.contains(WidgetState.selected)
-                ? brand
-                : textSecondary,
-          ),
-        ),
-      ),
+      // navigationBarTheme حُذف: التنقّل كلّه في درجٍ جانبي منذ أن استُبدل
+      // شريط التبويبات، ولا NavigationBar في الشجرة يقرأ هذا الطراز —
+      // فكان أربعاً وعشرين سطراً تُقرأ مصدرَ حقيقةٍ وهي لا تصل إلى بكسل.
     );
   }
 }

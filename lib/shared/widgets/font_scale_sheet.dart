@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/app/theme/font_scale_provider.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // ورقة اختيار حجم الخط — تُعرض من صفحة «حسابي» للجانبين.
 // كل خيار يُظهر نصّاً تجريبياً مقيَّساً بمستواه ليرى المستخدم الفرق قبل الاختيار.
@@ -79,7 +80,7 @@ class _FontScaleTile extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Icon(Icons.check, size: 12, color: Colors.white)
+                  ? const AppIcon(AppIcons.check, size: 12, color: Colors.white)
                   : null,
             ),
             const SizedBox(width: AppSpacing.md),

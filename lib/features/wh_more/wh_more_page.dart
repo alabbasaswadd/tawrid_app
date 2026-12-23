@@ -10,7 +10,6 @@ import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/warehouse_auth_models.dart';
 import 'package:tawrid_app/repositories/warehouse_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/font_scale_sheet.dart';
 
 // حساب المستودع (Figma: المستودع / حسابي).
@@ -28,9 +27,9 @@ class WhMorePage extends ConsumerWidget {
     final isAdmin = me?.role == WarehouseUserRole.admin;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const DrawerMenuButton(),
-        title: const Text('حسابي'),
+      appBar: const InnerTopBar(
+        title: 'حسابي',
+        leading: DrawerMenuButton(bordered: true),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -46,12 +45,12 @@ class WhMorePage extends ConsumerWidget {
           _GroupLabel('التفضيلات'),
           _Group(children: [
             _Row(
-              icon: Icons.notifications_outlined,
+              icon: AppIcons.bell,
               label: 'الإشعارات',
               onTap: () => context.push(TRoutes.whNotificationSettings),
             ),
             _Row(
-              icon: Icons.text_fields_outlined,
+              icon: AppIcons.sliders,
               label: 'حجم الخط',
               value: ref.watch(fontScaleProvider).label,
               onTap: () => showFontScaleSheet(context, ref),
@@ -59,7 +58,7 @@ class WhMorePage extends ConsumerWidget {
             // الحدّ الأدنى إعداد بائع يضبطه كل مستودع لنفسه — متاح للدورين
             // كمناطق التغطية، لا للمدير وحده.
             _Row(
-              icon: Icons.receipt_long_outlined,
+              icon: AppIcons.settings,
               label: 'إعدادات الطلبيات',
               onTap: () => context.push(TRoutes.whOrderSettings),
             ),
@@ -67,12 +66,12 @@ class WhMorePage extends ConsumerWidget {
             // Warehouse.Admin، فإظهارها للموظّف إرسالٌ إلى 403.
             if (isAdmin)
               _Row(
-                icon: Icons.group_outlined,
+                icon: AppIcons.user,
                 label: 'موظفو المستودع',
                 onTap: () => context.push(TRoutes.whUsers),
               ),
             _Row(
-              icon: Icons.local_offer_outlined,
+              icon: AppIcons.megaphone,
               label: 'إعلانات الخصم',
               onTap: () => context.push(TRoutes.whAnnouncements),
             ),
@@ -85,7 +84,7 @@ class WhMorePage extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.logout, size: 18, color: cs.error),
+                AppIcon(AppIcons.logOut, size: 18, color: cs.error),
                 const SizedBox(width: AppSpacing.sm),
                 Text('تسجيل الخروج',
                     style: context.text.titleSmall?.copyWith(color: cs.error)),
@@ -174,7 +173,7 @@ class _IdentityCard extends StatelessWidget {
           const StatusBadge(
               label: 'موثّق',
               tone: StatusTone.success,
-              appIcon: AppIcons.check),
+              icon: AppIcons.check),
           const SizedBox(width: AppSpacing.sm),
           // دائرةٌ واحدة في طرف البطاقة لا دائرتان: أفاتارُ الجهة كان
           // زينةً تكرّر ما يقوله الاسم، ومكانُه أحقُّ بالإجراء.
@@ -235,7 +234,7 @@ class _Row extends StatelessWidget {
     this.value,
   });
 
-  final IconData icon;
+  final AppIcons icon;
   final String label;
   final VoidCallback onTap;
   final String? value;
@@ -252,7 +251,7 @@ class _Row extends StatelessWidget {
             horizontal: AppSpacing.lg, vertical: AppSpacing.md),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: cs.onSurfaceVariant),
+            AppIcon(icon, size: 20, color: cs.onSurfaceVariant),
             const SizedBox(width: AppSpacing.md),
             Expanded(child: Text(label, style: context.text.bodyMedium)),
             if (value != null) ...[

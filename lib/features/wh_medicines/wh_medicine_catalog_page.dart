@@ -9,7 +9,6 @@ import 'package:tawrid_app/models/medicine_catalog_models.dart';
 import 'package:tawrid_app/repositories/medicine_catalog_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_medicine_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 
 // تصفّح/بحث مكتبة الأدوية المركزية (الكاتالوج العام) وإضافة ما يُريده
@@ -220,7 +219,7 @@ class _WhMedicineCatalogPageState extends ConsumerState<WhMedicineCatalogPage> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: _pickManufacturer,
-                    icon: const Icon(Icons.factory_outlined, size: 18),
+                    icon: const AppIcon(AppIcons.warehouse, size: 18),
                     label: Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
@@ -245,7 +244,7 @@ class _WhMedicineCatalogPageState extends ConsumerState<WhMedicineCatalogPage> {
                 if (_manufacturer != null) ...[
                   const SizedBox(width: 6),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const AppIcon(AppIcons.x),
                     tooltip: 'إزالة فلتر الشركة',
                     onPressed: () {
                       setState(() => _manufacturer = null);
@@ -277,10 +276,10 @@ class _WhMedicineCatalogPageState extends ConsumerState<WhMedicineCatalogPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton(variant: SkeletonVariant.row);
-    if (_error != null) return ErrorState.of(_error!, onRetry: () => _runSearch(reset: true));
+    if (_error != null) return UiError.of(_error!, onRetry: () => _runSearch(reset: true));
 
     if (_results.isEmpty) {
-      return const EmptyState(message: 'لا توجد نتائج', icon: Icons.search_off_outlined);
+      return const UiEmpty(message: 'لا توجد نتائج', icon: AppIcons.search);
     }
 
     return ListView.builder(
@@ -350,7 +349,7 @@ class _WhMedicineCatalogPageState extends ConsumerState<WhMedicineCatalogPage> {
                   const StatusBadge(
                       label: 'في مخزونك',
                       tone: StatusTone.success,
-                      icon: Icons.check)
+                      icon: AppIcons.check)
                 else
                   // زرّ بنصّ لا أيقونة مجرَّدة: «+» وحدها لا تقول إلى أين
                   // يُضاف الصنف، والشارة المقابلة له نصّية («في مخزونك»)
@@ -439,7 +438,7 @@ class _ManufacturerPickerSheetState extends State<_ManufacturerPickerSheet> {
                     onChanged: _onFilter,
                     decoration: const InputDecoration(
                       hintText: 'ابحث عن شركة...',
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: AppIcon(AppIcons.search),
                       isDense: true,
                     ),
                   ),
@@ -452,10 +451,10 @@ class _ManufacturerPickerSheetState extends State<_ManufacturerPickerSheet> {
                 controller: scrollController,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.clear_all),
+                    leading: const AppIcon(AppIcons.x),
                     title: const Text('كل الشركات'),
                     trailing: widget.selected == null
-                        ? Icon(Icons.check, color: context.colors.primary)
+                        ? AppIcon(AppIcons.check, color: context.colors.primary)
                         : null,
                     onTap: () => Navigator.pop(context, ''),
                   ),
@@ -465,7 +464,7 @@ class _ManufacturerPickerSheetState extends State<_ManufacturerPickerSheet> {
                       dense: true,
                       title: Text(m),
                       trailing: widget.selected == m
-                          ? Icon(Icons.check, color: context.colors.primary)
+                          ? AppIcon(AppIcons.check, color: context.colors.primary)
                           : null,
                       onTap: () => Navigator.pop(context, m),
                     ),

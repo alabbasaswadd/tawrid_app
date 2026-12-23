@@ -152,15 +152,17 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.colors;
     final t = context.tokens;
 
     return Container(
       width: double.infinity,
       // لونٌ مصمت لا تدرّج: التدرّج على مساحةٍ صغيرة يُقرأ أثراً بصرياً
       // زائداً، والهويّة يحملها اللون نفسه لا انتقالُه.
+      // headerSurface لا primary: هذا الرأس والشريط العلوي للرئيسية سطحٌ
+      // واحد في عين المستخدم — يُفتح الدرج فوق الشريط فيتجاوران. و primary
+      // يصير في الوضع الداكن تيلاً فاتحاً فينفصلان.
       decoration: BoxDecoration(
-        color: cs.primary,
+        color: t.headerSurface,
         border: Border(bottom: BorderSide(color: t.brandDeep)),
       ),
       child: Material(
@@ -180,14 +182,14 @@ class _Header extends StatelessWidget {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: cs.onPrimary.withValues(alpha: 0.14),
+                      color: t.onHeaderFill,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: cs.onPrimary.withValues(alpha: 0.22),
+                        color: t.onHeaderOutline,
                       ),
                     ),
                     child: Center(
-                      child: AppIcon(avatarIcon, size: 20, color: cs.onPrimary),
+                      child: AppIcon(avatarIcon, size: 20, color: t.onHeader),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -199,7 +201,7 @@ class _Header extends StatelessWidget {
                         Text(
                           title,
                           style: context.text.titleMedium?.copyWith(
-                            color: cs.onPrimary,
+                            color: t.onHeader,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -209,7 +211,7 @@ class _Header extends StatelessWidget {
                           Text(
                             subtitle!,
                             style: context.text.bodySmall?.copyWith(
-                              color: cs.onPrimary.withValues(alpha: 0.75),
+                              color: t.onHeaderMuted,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -223,7 +225,7 @@ class _Header extends StatelessWidget {
                     AppIcon(
                       AppIcons.chevronForwardRtl,
                       size: 18,
-                      color: cs.onPrimary.withValues(alpha: 0.7),
+                      color: t.onHeaderMuted,
                     ),
                   ],
                 ],
@@ -380,23 +382,33 @@ class AppDrawerScope extends InheritedWidget {
 // الهامبرغر المعتاد: لا شيء يُعلّم المستخدمَ معناه، فهو يعرفه سلفاً. يختفي
 // تلقائياً خارج القشرة (شاشةٌ مدفوعة فوقها) فلا يترك خانةً معطّلة.
 class DrawerMenuButton extends StatelessWidget {
-  const DrawerMenuButton({this.bordered = false, super.key});
+  const DrawerMenuButton({
+    this.bordered = false,
+    this.onBrand = false,
+    super.key,
+  });
 
   /// حدّ رمادي رفيع — حين يقع الزرّ على خلفية الصفحة لا على سطح.
   final bool bordered;
+
+  /// الزرّ على الشريط العلوي الأخضر — دائرةٌ شفّافة بحدٍّ أبيض خافت.
+  final bool onBrand;
 
   @override
   Widget build(BuildContext context) {
     if (!AppDrawerScope.isAvailable(context)) return const SizedBox.shrink();
     final cs = context.colors;
+    final tk = context.tokens;
 
     return Tooltip(
       message: 'القائمة',
       child: Material(
-        color: cs.surface,
-        shape: bordered
-            ? CircleBorder(side: BorderSide(color: cs.outline))
-            : const CircleBorder(),
+        color: onBrand ? tk.onHeaderFill : cs.surface,
+        shape: onBrand
+            ? CircleBorder(side: BorderSide(color: tk.onHeaderOutline))
+            : bordered
+                ? CircleBorder(side: BorderSide(color: cs.outline))
+                : const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => AppDrawerScope.open(context),
@@ -404,7 +416,11 @@ class DrawerMenuButton extends StatelessWidget {
             width: AppSizes.iconButton,
             height: AppSizes.iconButton,
             child: Center(
-              child: AppIcon(AppIcons.menu, size: 20, color: cs.onSurface),
+              child: AppIcon(
+                AppIcons.menu,
+                size: 20,
+                color: onBrand ? tk.onHeader : cs.onSurface,
+              ),
             ),
           ),
         ),

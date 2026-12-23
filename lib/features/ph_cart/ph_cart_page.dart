@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/cart/cart_controller.dart';
 import 'package:tawrid_app/core/network/api_exception.dart';
+import 'package:tawrid_app/features/ph_cart/cart_pdf.dart';
 import 'package:tawrid_app/models/cart_models.dart';
+import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/bonus_tiers.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // السلّة (Figma: «الصيدلي / سلة التسوّق» — 199:1941).
 //
@@ -29,6 +31,9 @@ class PhCartPage extends ConsumerStatefulWidget {
 class _PhCartPageState extends ConsumerState<PhCartPage> {
   /// معرّف المستودع الجاري إتمام طلبيته — يُظهر التحميل على زرّه وحده.
   String? _checkingOut;
+
+  /// معرّف المستودع الذي تُجهَّز ورقته الآن — يمنع ضغطتين متتاليتين.
+  String? _exportingGroup;
 
   /// معرّف السطر الجاري تعديل كميته — يمنع ضغطتين متلاحقتين على المنتقي.
   String? _busyLine;
@@ -146,6 +151,29 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
     return ok == true;
   }
 
+  /// يبني ورقة المجموعة ويفتح ورقة المشاركة. الورقة مسوّدة: تخرج قبل
+  /// الإتمام، فلا تُغيّر السلّة ولا تُنشئ طلبية.
+  Future<void> _exportPdf(CartWarehouseGroup group) async {
+    if (_exportingGroup != null) return;
+    setState(() => _exportingGroup = group.supplyWarehouseId);
+    try {
+      final me = ref.read(pharmacyMeProvider).value;
+      final bytes = await buildCartGroupPdf(
+        group: group,
+        pharmacyName: me?.pharmacyName ?? 'صيدليتي',
+        date: DateTime.now(),
+      );
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'طلب-${group.warehouseName}.pdf',
+      );
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, ApiException.from(e).message);
+    } finally {
+      if (mounted) setState(() => _exportingGroup = null);
+    }
+  }
+
   Future<void> _removeItem(CartItem item) async {
     try {
       await _cartNotifier.removeItem(item.id);
@@ -261,7 +289,7 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
         onRefresh: () => ref.read(cartProvider.notifier).refresh(),
         child: switch (cartAsync) {
           AsyncLoading() => const AppListSkeleton(count: 3),
-          AsyncError(:final error) => ErrorState(
+          AsyncError(:final error) => UiError(
               message: ApiException.from(error).message,
               onRetry: () => ref.read(cartProvider.notifier).refresh(),
             ),
@@ -277,7 +305,7 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
         children: [
           const SizedBox(height: AppSpacing.x3l),
           UiEmpty(
-            appIcon: AppIcons.shoppingCart,
+            icon: AppIcons.shoppingCart,
             message: 'سلّتك فارغة',
             description:
                 'ابحث عن دواء وقارن أسعاره بين المستودعات، ثم أضف ما تحتاجه.',
@@ -307,6 +335,9 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
             busyLineId: _busyLine,
             onCheckout: () => _checkout(cart.groups[i]),
             onRemoveWarehouse: () => _removeWarehouse(cart.groups[i]),
+            onExportPdf: () => _exportPdf(cart.groups[i]),
+            exporting:
+                _exportingGroup == cart.groups[i].supplyWarehouseId,
             onQuantityChanged: _setQuantity,
             onLiveQuantityChanged: (item, v) =>
                 setState(() => _localQuantities[item.id] = v),
@@ -331,6 +362,8 @@ class _WarehouseGroupSection extends StatelessWidget {
     required this.busyLineId,
     required this.onCheckout,
     required this.onRemoveWarehouse,
+    required this.onExportPdf,
+    required this.exporting,
     required this.onQuantityChanged,
     required this.onLiveQuantityChanged,
     required this.onRemoveItem,
@@ -342,6 +375,8 @@ class _WarehouseGroupSection extends StatelessWidget {
   final String? busyLineId;
   final VoidCallback onCheckout;
   final VoidCallback onRemoveWarehouse;
+  final VoidCallback onExportPdf;
+  final bool exporting;
   final void Function(CartItem item, int value) onQuantityChanged;
   final void Function(CartItem item, int value) onLiveQuantityChanged;
   final void Function(CartItem item) onRemoveItem;
@@ -398,6 +433,18 @@ class _WarehouseGroupSection extends StatelessWidget {
               : 'إتمام طلبية هذا المستودع',
           loading: checkingOut,
           onPressed: (meets && !checkingOut) ? onCheckout : null,
+        ),
+
+        // التصدير ثانويٌّ تحت الإتمام لا بجانبه: الورقة مراجعةٌ أو إرسالٌ
+        // خارج التطبيق، والإتمام هو ما جاء الصيدليّ لأجله. ويبقى متاحاً
+        // حتى دون بلوغ الحدّ الأدنى — المسوّدة تُراجَع قبل أن تكتمل.
+        const SizedBox(height: AppSpacing.sm),
+        AppButton(
+          label: 'تصدير إلى PDF',
+          variant: AppButtonVariant.outline,
+          icon: AppIcons.fileDown,
+          loading: exporting,
+          onPressed: exporting ? null : onExportPdf,
         ),
       ],
     );

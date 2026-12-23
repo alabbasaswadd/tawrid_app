@@ -11,7 +11,6 @@ import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_medicine_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_settings_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/medicine_list_tile.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/widgets/multi_region_picker.dart';
@@ -313,7 +312,7 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('عرض بيع جديد')),
+      appBar: const InnerTopBar(title: 'عرض بيع جديد'),
       // SingleChildScrollView لا ListView: الأخيرة تُزيل الحقول الخارجة عن
       // الشاشة من الشجرة، فتُلغى تسجيلها في الـForm ويتخطّاها `validate()`
       // ويُرجع true. كان الأثر أن عرضاً بعنوان فارغ يُرسَل ويردّه الخادم
@@ -349,7 +348,7 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
                 InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'العملة',
-                    prefixIcon: Icon(Icons.payments_outlined),
+                    prefixIcon: AppIcon(AppIcons.banknote),
                   ),
                   child: Text(
                     '${currencyName(_currency)} (${currencySymbol(_currency)})',
@@ -456,7 +455,7 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
                 Text('الأصناف', style: context.text.titleLarge),
                 TextButton.icon(
                   onPressed: _addMedicine,
-                  icon: const Icon(Icons.add),
+                  icon: const AppIcon(AppIcons.plus),
                   label: const Text('أضف دواء'),
                 ),
               ],
@@ -476,7 +475,7 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
             if (_items.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: EmptyState(message: 'لم تُضف أصناف بعد', icon: Icons.medication_outlined),
+                child: UiEmpty(message: 'لم تُضف أصناف بعد', icon: AppIcons.pill),
               )
             else
               ..._items.map((draft) => _OfferItemCard(
@@ -491,7 +490,7 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
             if (_bonusMedicine == null)
               OutlinedButton.icon(
                 onPressed: _pickBonusMedicine,
-                icon: const Icon(Icons.card_giftcard_outlined),
+                icon: const AppIcon(AppIcons.gift),
                 label: const Text('إضافة دواء بونص'),
               )
             else
@@ -507,14 +506,14 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.card_giftcard, size: 18, color: context.tokens.success),
+                        AppIcon(AppIcons.gift, size: 18, color: context.tokens.success),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(_bonusMedicine!.displayName,
                               style: Theme.of(context).textTheme.titleSmall),
                         ),
                         IconButton(
-                          icon: Icon(Icons.close, size: 18, color: context.colors.error),
+                          icon: AppIcon(AppIcons.x, size: 18, color: context.colors.error),
                           onPressed: () => setState(() => _bonusMedicine = null),
                         ),
                       ],
@@ -544,7 +543,7 @@ class _WhCreateOfferPageState extends ConsumerState<WhCreateOfferPage> {
             const SizedBox(height: AppSpacing.lg),
             AppButton(
               label: 'نشر العرض',
-              icon: Icons.check_circle_outline,
+              icon: AppIcons.check,
               loading: _saving,
               onPressed: _saving ? null : _submit,
             ),
@@ -567,7 +566,7 @@ class _DatePickerField extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: InputDecorator(
-        decoration: InputDecoration(labelText: label, prefixIcon: const Icon(Icons.calendar_today_outlined)),
+        decoration: InputDecoration(labelText: label, prefixIcon: const AppIcon(AppIcons.calendar)),
         child: Text('${date.year}/${date.month}/${date.day}'),
       ),
     );
@@ -601,7 +600,7 @@ class _OfferItemCardState extends State<_OfferItemCard> {
                       style: Theme.of(context).textTheme.titleSmall),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close, size: 18, color: Theme.of(context).colorScheme.error),
+                  icon: AppIcon(AppIcons.x, size: 18, color: Theme.of(context).colorScheme.error),
                   onPressed: widget.onRemove,
                 ),
               ],
@@ -721,7 +720,7 @@ class _BonusTiersEditorState extends State<_BonusTiersEditor> {
             ),
             TextButton.icon(
               onPressed: _add,
-              icon: const Icon(Icons.add, size: 16),
+              icon: const AppIcon(AppIcons.plus, size: 16),
               label: const Text('إضافة شريحة'),
             ),
           ],
@@ -755,7 +754,7 @@ class _BonusTiersEditorState extends State<_BonusTiersEditor> {
                 ),
                 IconButton(
                   onPressed: () => _removeAt(i),
-                  icon: const Icon(Icons.close, size: 18),
+                  icon: const AppIcon(AppIcons.x, size: 18),
                   tooltip: 'حذف الشريحة',
                 ),
               ],
@@ -831,7 +830,7 @@ class _MedicinePickerSheetState extends ConsumerState<_MedicinePickerSheet> {
                 controller: _search,
                 decoration: const InputDecoration(
                   hintText: 'بحث...',
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: AppIcon(AppIcons.search),
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -855,7 +854,7 @@ class _MedicinePickerSheetState extends ConsumerState<_MedicinePickerSheet> {
 
   Widget _buildList(ScrollController scrollController) {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final query = _search.text.trim();
     final available = (_medicines ?? [])
@@ -864,9 +863,9 @@ class _MedicinePickerSheetState extends ConsumerState<_MedicinePickerSheet> {
         .toList();
 
     if (available.isEmpty) {
-      return const EmptyState(
+      return const UiEmpty(
         message: 'لا توجد أدوية متاحة — أضف أدوية إلى مستودعك أولاً من صفحة "أدويتي"',
-        icon: Icons.medication_outlined,
+        icon: AppIcons.pill,
       );
     }
 
@@ -891,10 +890,15 @@ class _MedicinePickerSheetState extends ConsumerState<_MedicinePickerSheet> {
             manufacturerName: m.manufacturerName,
             dosageForm: m.dosageForm,
             strength: m.strength,
+            // مربّع الاختيار من نظام التصميم لا أيقونةٌ تحاكيه: الشكل
+            // والحالة الجزئية والمقاس كلّها محسومة فيه.
             trailing: widget.single
-                ? Icon(Icons.chevron_left, color: context.tokens.hint)
-                : Icon(selected ? Icons.check_box : Icons.check_box_outline_blank,
-                    color: selected ? context.colors.primary : context.tokens.hint),
+                ? AppIcon(AppIcons.chevronForwardRtl,
+                    size: 20, color: context.tokens.hint)
+                : AppCheckbox(
+                    selection:
+                        selected ? AppCheckState.all : AppCheckState.none,
+                  ),
           ),
         );
       },

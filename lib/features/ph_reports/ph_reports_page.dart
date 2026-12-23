@@ -8,7 +8,6 @@ import 'package:tawrid_app/models/supply_order_models.dart';
 import 'package:tawrid_app/repositories/supply_order_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 class PhReportsPage extends ConsumerStatefulWidget {
   const PhReportsPage({super.key});
@@ -62,7 +61,7 @@ class _PhReportsPageState extends ConsumerState<PhReportsPage> {
         child: _loading
             ? const AppDetailSkeleton()
             : _error != null
-                ? ErrorState.of(_error!, onRetry: _load)
+                ? UiError.of(_error!, onRetry: _load)
                 : _buildBody(),
       ),
     );

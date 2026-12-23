@@ -17,7 +17,6 @@ import 'package:tawrid_app/repositories/supply_order_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'wh_orders_page.dart' show whOrderTone;
 
 // تفاصيل الطلب الوارد عند المستودع (Figma: المستودع / تفاصيل الطلب).
@@ -153,9 +152,8 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const DrawerMenuButton(),
-        title: const Text('تفاصيل الطلب'),
+      appBar: InnerTopBar(
+        title: 'تفاصيل الطلب',
         // أيقونةٌ تُصدّر مباشرةً، بلا ورقةٍ تعرض خيارين أحدهما «قيد
         // التطوير»: نقرتان ورسالةُ اعتذار بدل نقرةٍ تفعل الشيء.
         actions: [
@@ -178,7 +176,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final o = _order!;
     final cs = context.colors;
@@ -204,7 +202,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
               ),
               const SizedBox(height: 10),
               _Line(
-                icon: Icons.local_pharmacy_outlined,
+                icon: AppIcons.pill,
                 text: [
                   o.pharmacyName ?? 'صيدلية',
                   if ((o.pharmacyCity ?? '').isNotEmpty) o.pharmacyCity!,
@@ -214,17 +212,17 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
               if ((o.pharmacyAddress ?? '').isNotEmpty) ...[
                 const SizedBox(height: 6),
                 _Line(
-                    icon: Icons.place_outlined,
+                    icon: AppIcons.mapPin,
                     text: 'عنوان التسليم: ${o.pharmacyAddress}'),
               ],
               const SizedBox(height: 6),
               _Line(
-                  icon: Icons.schedule,
+                  icon: AppIcons.clock,
                   text: 'وصل ${formatSmartTimestamp(o.createdOn)}'),
               if (o.expectedDeliveryDate != null) ...[
                 const SizedBox(height: 6),
                 _Line(
-                    icon: Icons.event_outlined,
+                    icon: AppIcons.calendar,
                     text: 'التسليم المتوقع: '
                         '${formatSmartTimestamp(o.expectedDeliveryDate!)}'),
               ],
@@ -393,7 +391,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
               if (o.pharmacyTenantId != null) ...[
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.chat_outlined),
+                  leading: const AppIcon(AppIcons.messageSquare),
                   title: const Text('تواصل مع الصيدلية'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -406,7 +404,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
                 if (s != forward.first) const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.check_circle_outline),
+                  leading: const AppIcon(AppIcons.check),
                   title: Text(switch (s) {
                     SupplyOrderStatus.confirmed => 'قبول الطلب',
                     SupplyOrderStatus.processing => 'بدء التجهيز',
@@ -439,7 +437,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
                 if (forward.isNotEmpty) const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.cancel_outlined, color: cs.error),
+                  leading: AppIcon(AppIcons.x, color: cs.error),
                   title:
                       Text('رفض الطلب', style: TextStyle(color: cs.error)),
                   onTap: () {
@@ -481,7 +479,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
             AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.md),
         child: AppButton(
           label: 'خيارات إضافية',
-          icon: Icons.tune_outlined,
+          icon: AppIcons.sliders,
           loading: _busy,
           onPressed: _busy ? null : _showActionsSheet,
         ),
@@ -513,7 +511,7 @@ class _SummaryRow extends StatelessWidget {
 
 class _Line extends StatelessWidget {
   const _Line({required this.icon, required this.text, this.color});
-  final IconData icon;
+  final AppIcons icon;
   final String text;
   final Color? color;
 
@@ -525,7 +523,7 @@ class _Line extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 15, color: c),
+          child: AppIcon(icon, size: 15, color: c),
         ),
         const SizedBox(width: 6),
         Expanded(

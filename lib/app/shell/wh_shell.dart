@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tawrid_app/app/feature_flags.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/session/warehouse_session.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // قشرة المستودع — التنقّل كلّه في درج جانبي يُفتح من زرّ القائمة في
 // الشريط العلوي أو بالسحب من حافّة اليمين (بداية القراءة في RTL).
@@ -111,7 +109,12 @@ class _WhShellState extends ConsumerState<WhShell>
           avatarIcon: AppIcons.warehouse,
           onHeaderTap: () => _push(TRoutes.whProfile),
           sections: [
-            // بلا عنوان: وجهات اليوم — ما يُفتح كل يوم بلا تفكير.
+            // الدرج مبدِّلُ وجهاتٍ لا خريطةَ التطبيق: الوجهات الأربع التي
+            // لها حالةٌ محفوظة (الفروع) وحدها هنا، فيُقرأ الدرج بنظرة
+            // ويُعرف الموضع الحالي منه فوراً. وما عداها — عروضي،
+            // إعلانات الخصم، الكتالوج العام، الاستيراد، التسعير — مدخله
+            // شبكةُ «الأقسام الرئيسية» وحدها: خريطةٌ واحدة تُحفَظ مرّة،
+            // لا اثنتان تتنافسان على أن تكون المرجع.
             AppDrawerSection(
               items: [
                 AppDrawerItem(
@@ -133,71 +136,24 @@ class _WhShellState extends ConsumerState<WhShell>
                   showBadge: hasUnread,
                   onTap: () => _goBranch(2),
                 ),
-              ],
-            ),
-            // ما أعرضه على الصيدليات.
-            AppDrawerSection(
-              label: 'البيع',
-              items: [
-                AppDrawerItem(
-                  icon: AppIcons.tag,
-                  label: 'عروضي',
-                  onTap: () => _push(TRoutes.whOffers),
-                ),
-                AppDrawerItem(
-                  icon: AppIcons.megaphone,
-                  label: 'إعلانات الخصم',
-                  onTap: () => _push(TRoutes.whAnnouncements),
-                ),
-                if (FeatureFlags.tenders)
-                  AppDrawerItem(
-                    icon: AppIcons.fileText,
-                    label: 'طلبات التسعير',
-                    onTap: () => _push(TRoutes.whTenders),
-                  ),
-              ],
-            ),
-            // ما أملكه وما أختار منه — مخزوني والمرجع الذي يغذّيه.
-            AppDrawerSection(
-              label: 'الأدوية',
-              items: [
                 AppDrawerItem(
                   icon: AppIcons.package,
                   label: 'أدويتي',
                   selected: current == 3,
                   onTap: () => _goBranch(3),
                 ),
-                AppDrawerItem(
-                  icon: AppIcons.bookOpen,
-                  label: 'الكتالوج العام',
-                  onTap: () => _push(TRoutes.whMedicineCatalog),
-                ),
-                AppDrawerItem(
-                  icon: AppIcons.scanBarcode,
-                  label: 'استيراد أدويتك بالذكاء الاصطناعي',
-                  onTap: () => _push(TRoutes.whImportInventory),
-                ),
-              ],
-            ),
-            AppDrawerSection(
-              label: 'الإعدادات',
-              items: [
-                AppDrawerItem(
-                  icon: AppIcons.bell,
-                  label: 'الإشعارات',
-                  onTap: () => _push(TRoutes.whNotificationSettings),
-                ),
-                AppDrawerItem(
-                  icon: AppIcons.settings,
-                  label: 'إعدادات الطلبيات',
-                  onTap: () => _push(TRoutes.whOrderSettings),
-                ),
               ],
             ),
           ],
-          // الذيل: «حسابي» ثم الخروج — ما يخصّ الحساب نفسه مجتمعٌ في
-          // قاع الدرج، بعيداً عن مجموعات العمل اليومي.
+          // الذيل: ما يخصّ الحساب نفسه — تحت فاصل، بعيداً عن وجهات
+          // العمل اليومي فوقه. وإعدادات الطلبيات في «حسابي» حيث بقيّة
+          // الإعدادات، لا سطراً منفرداً هنا.
           footer: [
+            AppDrawerItem(
+              icon: AppIcons.bell,
+              label: 'الإشعارات',
+              onTap: () => _push(TRoutes.whNotificationSettings),
+            ),
             AppDrawerItem(
               icon: AppIcons.user,
               label: 'حسابي',

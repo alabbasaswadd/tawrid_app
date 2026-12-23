@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/network/connectivity_state.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 /// شريط «لا اتصال» فوق التطبيق كلّه.
 ///
@@ -65,7 +66,7 @@ class _Bar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 16, color: Colors.white),
+            const AppIcon(AppIcons.wifiOff, size: 16, color: Colors.white),
             const SizedBox(width: AppSpacing.sm),
             Text(
               'لا اتصال بالإنترنت',

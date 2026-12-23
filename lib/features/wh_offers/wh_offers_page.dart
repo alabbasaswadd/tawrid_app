@@ -11,7 +11,6 @@ import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/offer_summary_card.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/chat_sheet.dart';
 
 // شرائح عروض المستودع (Figma): الكل، منشور، مسودة، متوقف، منتهٍ.
@@ -185,11 +184,11 @@ class _WhOffersPageState extends ConsumerState<WhOffersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('عروضي'),
+      appBar: InnerTopBar(
+        title: 'عروضي',
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const AppIcon(AppIcons.refreshCw, size: 20),
             tooltip: 'تحديث',
             onPressed: _loading ? null : _load,
           ),
@@ -202,7 +201,7 @@ class _WhOffersPageState extends ConsumerState<WhOffersPage> {
           await context.push(TRoutes.whCreateOffer);
           if (mounted) await _load(silent: true);
         },
-        child: const Icon(Icons.add),
+        child: const AppIcon(AppIcons.plus),
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
@@ -210,7 +209,7 @@ class _WhOffersPageState extends ConsumerState<WhOffersPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final all = _offers ?? const <SalesOfferSummary>[];
     final shown = all
@@ -282,8 +281,8 @@ class _WhOffersPageState extends ConsumerState<WhOffersPage> {
               ? ListView(
                   children: [
                     const SizedBox(height: AppSpacing.x3l),
-                    EmptyState(
-                      icon: Icons.sell_outlined,
+                    UiEmpty(
+                      icon: AppIcons.tag,
                       message: _tab == _OffersTab.all && _kind == _KindTab.all
                           ? 'لا عروض بعد — أنشئ عرضاً ليصل الصيدليات التي تخدمها'
                           : 'لا عروض في «${_tab.label}» ضمن «${_kind.label}»',

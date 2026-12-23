@@ -11,7 +11,6 @@ import 'package:tawrid_app/repositories/geo_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_profile_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_service_area_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // الملف الشخصي للمستودع: بطاقة بيانات + محرّر مناطق التغطية (قابل للتعديل والحفظ).
 class WhProfilePage extends ConsumerStatefulWidget {
@@ -179,7 +178,7 @@ class _WhProfilePageState extends ConsumerState<WhProfilePage> {
           padding: const EdgeInsets.all(AppSpacing.md),
           child: AppButton(
             label: 'حفظ مناطق التغطية (${_selected.length})',
-            icon: Icons.save_outlined,
+            icon: AppIcons.check,
             loading: _saving,
             onPressed: _save,
           ),
@@ -188,13 +187,13 @@ class _WhProfilePageState extends ConsumerState<WhProfilePage> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الملف الشخصي'),
+      appBar: InnerTopBar(
+        title: 'الملف الشخصي',
         actions: [
           if (!_loading && _me != null)
             TextButton.icon(
               onPressed: () => setState(() => _editing = !_editing),
-              icon: Icon(_editing ? Icons.close : Icons.edit_outlined, size: 18),
+              icon: AppIcon(_editing ? AppIcons.x : AppIcons.pencil, size: 18),
               label: Text(_editing ? 'إلغاء' : 'تعديل'),
             ),
         ],
@@ -206,7 +205,7 @@ class _WhProfilePageState extends ConsumerState<WhProfilePage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final me = _me!;
     final cs = context.colors;
@@ -218,7 +217,7 @@ class _WhProfilePageState extends ConsumerState<WhProfilePage> {
 
         AppSectionHeader(
           title: 'البيانات القابلة للتعديل',
-          icon: Icons.edit_outlined,
+          icon: AppIcons.pencil,
           subtitle: _editing ? 'عدّل الحقول التي تريد تغييرها' : 'اضغط تعديل في الأعلى للبدء',
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -257,13 +256,13 @@ class _WhProfilePageState extends ConsumerState<WhProfilePage> {
         const SizedBox(height: AppSpacing.lg),
         AppSectionHeader(
           title: 'مناطق التغطية',
-          icon: Icons.map_outlined,
+          icon: AppIcons.mapPin,
           subtitle: 'اختر المحافظات والمدن التي يوصّل إليها مستودعك',
           trailing: Text('${_selected.length} مدينة', style: context.text.bodySmall),
         ),
         const SizedBox(height: AppSpacing.sm),
         if (_governorates.isEmpty)
-          const EmptyState(message: 'لا توجد محافظات متاحة حالياً', icon: Icons.map_outlined)
+          const UiEmpty(message: 'لا توجد محافظات متاحة حالياً', icon: AppIcons.mapPin)
         else
           AppCard(
             padding: EdgeInsets.zero,
@@ -317,7 +316,7 @@ class _ProfileHeader extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.warehouse_outlined, color: onHero, size: 28),
+                child: AppIcon(AppIcons.warehouse, color: onHero, size: 28),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -347,10 +346,10 @@ class _ProfileHeader extends StatelessWidget {
             ),
             child: Column(
               children: [
-                _InfoRow(icon: Icons.person_outline, text: '${me.firstName} ${me.lastName} (${me.userName})'),
-                _InfoRow(icon: Icons.badge_outlined, text: me.role.label),
-                if (me.phone.isNotEmpty) _InfoRow(icon: Icons.phone_outlined, text: me.phone),
-                if (me.email.isNotEmpty) _InfoRow(icon: Icons.email_outlined, text: me.email),
+                _InfoRow(icon: AppIcons.user, text: '${me.firstName} ${me.lastName} (${me.userName})'),
+                _InfoRow(icon: AppIcons.user, text: me.role.label),
+                if (me.phone.isNotEmpty) _InfoRow(icon: AppIcons.phone, text: me.phone),
+                if (me.email.isNotEmpty) _InfoRow(icon: AppIcons.mail, text: me.email),
               ],
             ),
           ),
@@ -362,7 +361,7 @@ class _ProfileHeader extends StatelessWidget {
 
 class _InfoRow extends StatelessWidget {
   const _InfoRow({required this.icon, required this.text});
-  final IconData icon;
+  final AppIcons icon;
   final String text;
 
   @override
@@ -371,7 +370,7 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+          AppIcon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,

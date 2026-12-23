@@ -44,7 +44,34 @@ enum AppIcons {
   sendRtl('send_rtl'),
   fileUp('file_up'),
   fileDown('file_down'),
-  info('info');
+  info('info'),
+
+  // ── دفعةٌ ثانية: ما كانت الشاشات تستعيره من Material ──────────────────
+  // نفس مجموعة Lucide ونفس المقاس والخط (٢٤×٢٤، ٢px): المجموعة الأولى
+  // صُدِّرت من Figma، وهذه أُلحقت بها بالهندسة نفسها لأن الملف لا يحملها.
+  trash('trash'),
+  lock('lock'),
+  phone('phone'),
+  mail('mail'),
+  refreshCw('refresh_cw'),
+  moreVertical('more_vertical'),
+  eyeOff('eye_off'),
+  users('users'),
+  userPlus('user_plus'),
+  link('link'),
+  // سهم الردّ يشير إلى اليمين — جهة الرجوع في RTL، كما chevronBackRtl.
+  replyRtl('reply_rtl'),
+  wifiOff('wifi_off'),
+  cloudOff('cloud_off'),
+  banknote('banknote'),
+  zap('zap'),
+  switchCamera('switch_camera'),
+  arrowLeftRight('arrow_left_right'),
+  inbox('inbox'),
+  checkCheck('check_check'),
+  arrowUpDown('arrow_up_down'),
+  building('building'),
+  badgeCheck('badge_check');
 
   const AppIcons(this._name);
   final String _name;
@@ -53,19 +80,27 @@ enum AppIcons {
 }
 
 class AppIcon extends StatelessWidget {
-  const AppIcon(this.icon, {this.size = 24, this.color, super.key});
+  const AppIcon(this.icon, {this.size, this.color, super.key});
 
   final AppIcons icon;
-  final double size;
+
+  /// المقاس. يُغفَل فيُؤخَذ من [IconTheme] المحيط كما يفعل [Icon] — وهذا
+  /// هو المقصود داخل الأزرار: TextButton.icon يفرض ١٨ و IconButton ٢٤،
+  /// ومقاسٌ صلبٌ هنا كان يتجاهلهما فتكبر الأيقونة عن إطارها بلا أن يشكو
+  /// المحلّل. و٢٤ آخرُ ملاذ لا أوّل خيار.
+  final double? size;
+
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final effective = color ?? IconTheme.of(context).color;
+    final iconTheme = IconTheme.of(context);
+    final effective = color ?? iconTheme.color;
+    final effectiveSize = size ?? iconTheme.size ?? 24;
     return SvgPicture.asset(
       icon.asset,
-      width: size,
-      height: size,
+      width: effectiveSize,
+      height: effectiveSize,
       colorFilter: effective != null
           ? ColorFilter.mode(effective, BlendMode.srcIn)
           : null,

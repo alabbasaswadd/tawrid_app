@@ -6,7 +6,6 @@ import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// ورقة دردشة عامة — واجهة رسائل بفقاعات تُعاد استخدامها لأي محادثة
 /// (تعليقات على عرض، رسائل طلبية، ...).
@@ -164,7 +163,7 @@ class _ChatSheetState extends State<ChatSheet> {
                         overflow: TextOverflow.ellipsis),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const AppIcon(AppIcons.x),
                     onPressed: () => Navigator.of(context).pop(),
                     visualDensity: VisualDensity.compact,
                   ),
@@ -215,7 +214,7 @@ class _ChatSheetState extends State<ChatSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : IconButton.filled(
-                          icon: const Icon(Icons.send, size: 18),
+                          icon: const AppIcon(AppIcons.sendRtl, size: 18),
                           onPressed: _send,
                           style: IconButton.styleFrom(
                             backgroundColor: cs.primary,
@@ -236,13 +235,13 @@ class _ChatSheetState extends State<ChatSheet> {
     if (_loading) {
       return const AppListSkeleton(variant: SkeletonVariant.row, count: 5);
     }
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final msgs = _messages ?? [];
     if (msgs.isEmpty) {
-      return const EmptyState(
+      return const UiEmpty(
         message: 'لا توجد رسائل بعد\nابدأ المحادثة الآن',
-        icon: Icons.chat_bubble_outline,
+        icon: AppIcons.messageSquare,
       );
     }
 

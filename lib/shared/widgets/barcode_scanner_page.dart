@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:tawrid_app/shared/ui/ui.dart';
 
 // شاشة مسح باركود — تُرجِع (pop) أول رمز يُقرأ كنص. تُستخدم للبحث في الكاتالوج.
 class BarcodeScannerPage extends StatefulWidget {
@@ -43,18 +44,21 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: const Text('مسح باركود الدواء'),
+      // onDark: الشريط فوق معاينة الكاميرا السوداء — نفس شريط التطبيق
+      // بنبرةٍ معكوسة، لا شريط Material خام يختلف عن كل شاشةٍ أخرى.
+      appBar: InnerTopBar(
+        title: 'مسح باركود الدواء',
+        onDark: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.flash_on_outlined),
+            icon: const AppIcon(AppIcons.zap, size: 20),
+            color: Colors.white,
             tooltip: 'الفلاش',
             onPressed: () => _controller.toggleTorch(),
           ),
           IconButton(
-            icon: const Icon(Icons.cameraswitch_outlined),
+            icon: const AppIcon(AppIcons.switchCamera, size: 20),
+            color: Colors.white,
             tooltip: 'تبديل الكاميرا',
             onPressed: () => _controller.switchCamera(),
           ),

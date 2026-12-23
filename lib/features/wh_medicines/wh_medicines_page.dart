@@ -12,7 +12,6 @@ import 'package:tawrid_app/repositories/warehouse_medicine_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // أدوية مستودعي (Figma: المستودع / أدوية مستودعي).
 //
@@ -258,35 +257,37 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
     final cs = context.colors;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const DrawerMenuButton(),
-        title: const Text('أدوية مستودعي'),
+      appBar: InnerTopBar(
+        title: 'أدوية مستودعي',
+        leading: const DrawerMenuButton(bordered: true),
         actions: [
           // زر الكتالوج العام: حدٌّ بلون العلامة — ثانوي لا رئيسي.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            child: Material(
-              color: Colors.transparent,
-              shape: StadiumBorder(side: BorderSide(color: cs.primary)),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () async {
-                  await context.push(TRoutes.whMedicineCatalog);
-                  if (mounted) await _load(silent: true);
-                },
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('الكتالوج العام',
-                          style: context.text.bodySmall
-                              ?.copyWith(color: cs.primary)),
-                      const SizedBox(width: 6),
-                      AppIcon(AppIcons.package, size: 15, color: cs.primary),
-                    ],
-                  ),
+          Material(
+            color: Colors.transparent,
+            shape: StadiumBorder(side: BorderSide(color: cs.primary)),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () async {
+                await context.push(TRoutes.whMedicineCatalog);
+                if (mounted) await _load(silent: true);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'الكتالوج العام',
+                      style: context.text.bodySmall?.copyWith(
+                        color: cs.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    AppIcon(AppIcons.package, size: 15, color: cs.primary),
+                  ],
                 ),
               ),
             ),
@@ -334,14 +335,14 @@ class _WhMedicinesPageState extends ConsumerState<WhMedicinesPage> {
 
   Widget _buildList(List<WarehouseMedicine> items) {
     if (_loading) return const AppListSkeleton(variant: SkeletonVariant.row);
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     if (items.isEmpty) {
       return ListView(
         children: [
           const SizedBox(height: AppSpacing.x3l),
-          EmptyState(
-            icon: Icons.medication_outlined,
+          UiEmpty(
+            icon: AppIcons.pill,
             message: _query.trim().isNotEmpty
                 ? 'لا دواء يطابق بحثك في أدويتك'
                 : 'لا أدوية بعد — أضفها من «الكتالوج العام» لتبني عليها عروضك',

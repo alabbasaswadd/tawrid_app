@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:tawrid_app/app/feature_flags.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/session/pharmacy_session.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // قشرة الصيدلية — التنقّل كلّه في درج جانبي يُفتح من زرّ القائمة في
 // الشريط العلوي أو بالسحب من حافّة اليمين (بداية القراءة في RTL).
@@ -114,7 +112,12 @@ class _PhShellState extends ConsumerState<PhShell>
           avatarIcon: AppIcons.pill,
           onHeaderTap: () => _push(TRoutes.phProfile),
           sections: [
-            // بلا عنوان: وجهات اليوم — ما يُفتح كل يوم بلا تفكير.
+            // الدرج مبدِّلُ وجهاتٍ لا خريطةَ التطبيق: الوجهات الأربع التي
+            // لها حالةٌ محفوظة (الفروع) وحدها هنا، فيُقرأ الدرج بنظرة
+            // ويُعرف الموضع الحالي منه فوراً. وما عداها — بحث الأسعار،
+            // الكاتالوجات، إعلانات الصيادلة، التسعير، التقارير — مدخله
+            // شبكةُ «الأقسام الرئيسية» وحدها: خريطةٌ واحدة تُحفَظ مرّة،
+            // لا اثنتان تتنافسان على أن تكون المرجع.
             AppDrawerSection(
               items: [
                 AppDrawerItem(
@@ -136,74 +139,23 @@ class _PhShellState extends ConsumerState<PhShell>
                   showBadge: hasUnread,
                   onTap: () => _goBranch(2),
                 ),
-              ],
-            ),
-            // مهمّةٌ واحدة: «أين أجد الدواء وبكم؟» — من البحث عن السعر
-            // إلى العرض الجاهز إلى المرجع الدوائي.
-            AppDrawerSection(
-              label: 'الشراء',
-              items: [
-                AppDrawerItem(
-                  icon: AppIcons.search,
-                  label: 'بحث الأسعار',
-                  onTap: () => _push(TRoutes.phPriceSearch),
-                ),
-                AppDrawerItem(
-                  icon: AppIcons.warehouse,
-                  label: 'كاتالوج المستودعات',
-                  onTap: () => _push(TRoutes.phWarehouseCatalog),
-                ),
                 AppDrawerItem(
                   icon: AppIcons.tag,
                   label: 'العروض',
                   selected: current == 3,
                   onTap: () => _goBranch(3),
                 ),
-                AppDrawerItem(
-                  icon: AppIcons.pill,
-                  label: 'كتالوج الأدوية',
-                  onTap: () => _push(TRoutes.phMedicineSearch),
-                ),
-              ],
-            ),
-            // سوقٌ بين الزملاء لا بين صيدليةٍ ومستودع — مهمّةٌ أخرى
-            // بطرفٍ آخر، فلها عنوانها ولو كان تحتها سطرٌ واحد.
-            AppDrawerSection(
-              label: 'صيدلي إلى صيدلي',
-              items: [
-                AppDrawerItem(
-                  icon: AppIcons.megaphone,
-                  label: 'إعلانات الصيادلة',
-                  onTap: () => _push(TRoutes.phListings),
-                ),
-                if (FeatureFlags.tenders)
-                  AppDrawerItem(
-                    icon: AppIcons.fileText,
-                    label: 'طلبات التسعير',
-                    onTap: () => _push(TRoutes.phTenders),
-                  ),
-                if (FeatureFlags.purchaseReports)
-                  AppDrawerItem(
-                    icon: AppIcons.barChart,
-                    label: 'تقرير مشترياتي',
-                    onTap: () => _push(TRoutes.phReports),
-                  ),
-              ],
-            ),
-            AppDrawerSection(
-              label: 'الإعدادات',
-              items: [
-                AppDrawerItem(
-                  icon: AppIcons.bell,
-                  label: 'الإشعارات',
-                  onTap: () => _push(TRoutes.phNotificationSettings),
-                ),
               ],
             ),
           ],
-          // الذيل: «حسابي» ثم الخروج — ما يخصّ الحساب نفسه مجتمعٌ في
-          // قاع الدرج، بعيداً عن مجموعات العمل اليومي.
+          // الذيل: ما يخصّ الحساب نفسه — تحت فاصل، بعيداً عن وجهات
+          // العمل اليومي فوقه.
           footer: [
+            AppDrawerItem(
+              icon: AppIcons.bell,
+              label: 'الإشعارات',
+              onTap: () => _push(TRoutes.phNotificationSettings),
+            ),
             AppDrawerItem(
               icon: AppIcons.user,
               label: 'حسابي',

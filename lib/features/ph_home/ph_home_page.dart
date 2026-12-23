@@ -28,14 +28,20 @@ const _activeStatuses = {
 
 // الرئيسية (الصيدلي).
 //
-// مرتَّبة بحسب ما يفعله الصيدلي لا بحسب ما يملكه التطبيق من شاشات:
-//   ١ ابحث عن دواء        — شريط بحث يفتح البحث المقارن بالنصّ أو بالباركود
-//   ٢ ما الذي ينتظرك الآن — شريط تنبيه واحد: سلّة لم تُتمَّ، أو طلب قيد التوصيل
-//   ٣ ابدأ عملاً جديداً    — إجراء رئيسي واحد بارز، ثم إجراءان ثانويان
-//   ٤ صيدلي إلى صيدلي والتقارير — ميزات ثانوية أسفل الصفحة
+// طبقات تُقرأ من أعلى إلى أسفل، كلٌّ منها تجيب سؤالاً:
+//   ١ الشريط الأخضر    — «أين أنا؟» هوية الصيدلية ومدخلا الإشعارات والسلّة
+//   ٢ بطاقة الحالة     — «ما الذي ينتظرني الآن؟» خبرٌ واحد لا أكثر،
+//                        وتغيب كلّها حين لا طلبية جارية
+//   ٣ بانر الإعلانات   — «ما الجديد؟» ما تُديره المنصّة
+//   ٤ الأقسام الرئيسية — «إلى أين أذهب؟» شبكةٌ بتشريحٍ واحد تُمسَح بالنظر
+//   ٥ من المستودعات    — «ماذا يُعرَض اليوم؟» نافذةٌ على السوق
+//
+// الترتيب مقصود: الحالة قبل الوجهات لأن مَن ينتظره شيءٌ لا يتصفّح. ومَن
+// لا ينتظره شيء تُسلَّم له الشاشة من البانر مباشرةً — لا يُحبَس خلف سطرٍ
+// يخبره أن لا خبر.
 //
 // الطلبيات الجارية لها تبويبها المستقل، فلا تُكرَّر هنا. تبقى قائمتها
-// محمَّلة لغرض واحد: شريط «طلبك قيد التوصيل». الشاشة تُرسَم فوراً ولا
+// محمَّلة لغرض واحد: بطاقة «طلبك قيد التوصيل». الشاشة تُرسَم فوراً ولا
 // تنتظر تلك الشبكة.
 class PhHomePage extends ConsumerStatefulWidget {
   const PhHomePage({super.key});
@@ -127,6 +133,7 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
         actions: [
           CartButton(
             count: ref.watch(cartCountProvider),
+            onBrand: true,
             onTap: () => context.push(TRoutes.phCart),
           ),
         ],
@@ -139,68 +146,27 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.page,
-        AppSpacing.md,
+        AppSpacing.lg,
         AppSpacing.page,
         AppSpacing.x3l,
       ),
       children: [
-        // ١ — ما الذي ينتظرك: تنبيه واحد لا أكثر، وإلا صار ضجيجاً.
-        ..._alertStrip(),
-
-        const SizedBox(height: AppSpacing.xl),
+        // ١ — ما الذي ينتظرك: خبرٌ واحد لا أكثر، وإلا صار ضجيجاً. وحين
+        // لا ينتظرك شيء تغيب البطاقة كلّها ومعها فجوتها — فالصدارة
+        // لمن له خبر، لا لسطرٍ يقول إن لا خبر.
+        ...?_statusCard(),
 
         // ٢ — بانر الإعلانات المُدارة من إدارة المنصّة.
         const _AdsBanner(),
 
-        const SizedBox(height: AppSpacing.xl),
+        const SizedBox(height: AppSpacing.x2l),
 
-        // ٣ — ابدأ عملاً جديداً. الكتالوجان صنوان يُقارَن أحدهما بالآخر
-        // («أيّهما يُشترى منه وأيّهما مرجع؟»)، فصفٌّ واحد يضعهما أمام
-        // العين معاً ويختصر طول الصفحة. وكلٌّ يحمل سطر شرحٍ وسطرَ فعلٍ
-        // بشيفرون، فلا تُقرأ البلاطة لوحةَ عنوانٍ بل زرّاً يُضغط.
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: _ActionTile(
-                  icon: AppIcons.warehouse,
-                  label: 'كاتالوج المستودعات',
-                  subtitle: 'ما تعرضه مستودعات منطقتك وعروض البونص',
-                  action: 'تصفّح واشترِ',
-                  compact: true,
-                  onTap: () => context.push(TRoutes.phWarehouseCatalog),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _ActionTile(
-                  icon: AppIcons.search,
-                  label: 'بحث الأسعار',
-                  subtitle: 'ابحث عن دواء وقارن أسعار المستودعات',
-                  action: 'قارن وأضف للسلّة',
-                  compact: true,
-                  onTap: () => context.push(TRoutes.phPriceSearch),
-                ),
-              ),
-            ],
-          ),
-        ),
-        // «طلبية جديدة» حُذفت: كانت تفتح بحث الأسعار نفسه الذي تفتحه
-        // البلاطة أعلاه — زرّان بوعدين مختلفين ونتيجة واحدة. وبقيت
-        // «بحث الأسعار» لأن اسمها يطابق الشاشة التي تصل إليها.
-
-        // بلاطة «طلب تسعير» — مخفيّة بمفتاح الميزة، والمسار والشاشات
-        // باقية كما هي (تُفتح من الإشعارات).
-        if (FeatureFlags.tenders) ...[
-          const SizedBox(height: AppSpacing.md),
-          _ActionTile(
-            icon: AppIcons.fileText,
-            label: 'طلب تسعير',
-            subtitle: 'اطلب أسعاراً من عدّة مستودعات دفعةً واحدة، ثمّ قارِن',
-            onTap: () => context.push(TRoutes.phCreateTender),
-          ),
-        ],
+        // ٣ — إلى أين أذهب: شبكةُ وجهاتٍ بتشريحٍ واحد. كانت بلاطتين
+        // عريضتين بسطور شرحٍ طويلة تُقرأ فقرةً فقرة؛ والشبكة تُمسَح بالعين
+        // في نظرة، فيصل الصيدليّ إلى قسمه دون أن يقرأ ما لا يقصده.
+        AppSectionHeader(title: 'الأقسام الرئيسية'),
+        const SizedBox(height: AppSpacing.md),
+        SectionGrid(tiles: _sections()),
 
         const SizedBox(height: AppSpacing.x2l),
 
@@ -208,19 +174,68 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
         // مع كل فتح. مدخلٌ بالنظر لا بالبحث — الصيدليّ الذي لا يعرف ماذا
         // يطلب يجد هنا ما يذكّره.
         ..._offersSection(),
-
-        // بانر «صيدلي إلى صيدلي» حُذف من الرئيسية: شرحُه فقرةٌ كاملة فوق
-        // زرٍّ واحد، والمدخل نفسه حاضرٌ في الدرج تحت «إعلانات الصيادلة».
-        if (FeatureFlags.purchaseReports)
-          _ActionTile(
-            icon: AppIcons.clipboardList,
-            label: 'تقرير مشترياتي',
-            subtitle: 'ماذا اشتريت ومن أيّ مستودع، وكم أنفقت خلال مدّة تختارها',
-            onTap: () => context.push(TRoutes.phReports),
-          ),
       ],
     );
   }
+
+  /// وجهات الصيدليّ — بالترتيب الذي يُستعملن به لا بترتيب بنائهنّ.
+  /// هذه الشبكة هي خريطة التطبيق الوحيدة: الدرج مبدِّلُ فروعٍ لا أكثر،
+  /// فما لا بلاطةَ له هنا لا مدخلَ له إلا من داخل شاشةٍ أخرى.
+  List<SectionTile> _sections() => [
+    SectionTile(
+      icon: AppIcons.search,
+      label: 'بحث الأسعار',
+      onTap: () => context.push(TRoutes.phPriceSearch),
+    ),
+    SectionTile(
+      icon: AppIcons.warehouse,
+      label: 'كاتالوج المستودعات',
+      onTap: () => context.push(TRoutes.phWarehouseCatalog),
+    ),
+    SectionTile(
+      icon: AppIcons.tag,
+      label: 'العروض',
+      onTap: () => context.go(TRoutes.phOffers),
+    ),
+    SectionTile(
+      icon: AppIcons.pill,
+      label: 'كتالوج الأدوية',
+      onTap: () => context.push(TRoutes.phMedicineSearch),
+    ),
+    SectionTile(
+      icon: AppIcons.clipboardList,
+      label: 'طلبياتي',
+      onTap: () => context.go(TRoutes.phOrders),
+    ),
+    // سوقٌ بين الزملاء لا بين صيدليةٍ ومستودع. مدخلها هنا وحده منذ صار
+    // الدرج مبدِّلَ فروعٍ لا خريطة.
+    SectionTile(
+      icon: AppIcons.megaphone,
+      label: 'إعلانات الصيادلة',
+      onTap: () => context.push(TRoutes.phListings),
+    ),
+    // المخفيّتان بمفتاح ميزة تبقيان خارج الشبكة حتى تُفتحا: بلاطةٌ تظهر
+    // وتغيب تكسر ثبات الشبكة الذي هو فائدتها كلّها.
+    // الوجهة قائمةُ الطلبات لا شاشةُ الإنشاء: البلاطة مدخلُ قسمٍ كبقيّة
+    // أخواتها، والإنشاء زرٌّ عائم داخل القائمة.
+    if (FeatureFlags.tenders)
+      SectionTile(
+        icon: AppIcons.fileText,
+        label: 'طلبات التسعير',
+        onTap: () => context.push(TRoutes.phTenders),
+      ),
+    if (FeatureFlags.purchaseReports)
+      SectionTile(
+        icon: AppIcons.barChart,
+        label: 'تقرير مشترياتي',
+        onTap: () => context.push(TRoutes.phReports),
+      ),
+    SectionTile(
+      icon: AppIcons.messageSquare,
+      label: 'الرسائل',
+      onTap: () => context.go(TRoutes.phConversations),
+    ),
+  ];
 
   /// قسم عروض المستودعات — يغيب كلّه حين لا عرض: عنوانٌ فوق فراغٍ يُقرأ
   /// عطلاً، وترك القسم بلا محتوى أسوأ من ألّا يكون.
@@ -244,7 +259,7 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
     return [
       AppSectionHeader(
         title: 'من المستودعات',
-        trailing: _SeeAllLink(onTap: () => context.push(TRoutes.phOffers)),
+        trailing: SeeAllLink(onTap: () => context.go(TRoutes.phOffers)),
       ),
       const SizedBox(height: AppSpacing.sm),
       for (final offer in offers)
@@ -259,327 +274,60 @@ class _PhHomePageState extends ConsumerState<PhHomePage> {
     ];
   }
 
-  /// تنبيه واحد: طلبٌ قيد التوصيل — ما ينتظره الصيدليّ منّا. السلّة لا
-  /// تنبيه لها: زرّها في الشريط العلوي يحمل عددها، فالشريط كان تكراراً.
-  List<Widget> _alertStrip() {
+  /// بطاقة الحالة — خبرٌ واحد بأولويةٍ صارمة: ما يتحرّك الآن أوّلاً، ثم ما
+  /// ينتظر المتابعة. وتغيب كلّها حين لا طلبية جارية.
+  ///
+  /// كانت لها حالةٌ ثالثة ساكنة («صيدليتك جاهزة») تملأ الموضع بسطرٍ يقول
+  /// إن لا شيء يقال. وموضعُ الصدارة تحت الشريط الأخضر أغلى من أن يُنفَق
+  /// على نفي: مَن لا ينتظره شيء يريد أن يبدأ، فتُسلَّم له الشاشة مباشرةً
+  /// إلى البانر والأقسام بدل أن يُقرأ أوّلاً خبرَ انعدام الخبر.
+  ///
+  /// تُعيد قائمةً لا ودجت: الغياب يُسقط البطاقة وفجوتَها معاً، وفجوةٌ
+  /// يتيمة تحت الشريط تُقرأ خللاً كما كانت البطاقة الفارغة تُقرأ حشواً.
+  List<Widget>? _statusCard() {
     final shipping = _activeOrders
         .where((o) => o.status == SupplyOrderStatus.shipped)
         .firstOrNull;
     if (shipping != null) {
       return [
-        const SizedBox(height: AppSpacing.md),
-        _AlertStrip(
+        StatusHeroCard(
           icon: AppIcons.truck,
           title: 'طلبك ${shipping.orderNumber} قيد التوصيل',
           subtitle: 'اضغط لتتبّع مراحل التسليم',
-          tone: _AlertTone.info,
+          footnote: 'في الطريق إليك',
+          badge: 'يتحرّك',
+          tone: StatusHeroTone.good,
           onTap: () => context.push(TRoutes.phOrderDetail(shipping.id)),
         ),
+        const SizedBox(height: AppSpacing.xl),
       ];
     }
 
-    return const [];
+    final waiting = _activeOrders.length;
+    if (waiting > 0) {
+      return [
+        StatusHeroCard(
+          icon: AppIcons.clipboardList,
+          title: switch (waiting) {
+            1 => 'طلبيةٌ واحدة قيد المتابعة',
+            2 => 'طلبيتان قيد المتابعة',
+            _ when waiting <= 10 => '$waiting طلبيات قيد المتابعة',
+            _ => '$waiting طلبيةً قيد المتابعة',
+          },
+          subtitle: 'المستودعات تُجهّز ما طلبته',
+          footnote: 'تُحدَّث حالتها أوّلاً بأوّل',
+          badge: 'قيد التجهيز',
+          tone: StatusHeroTone.busy,
+          onTap: () => context.go(TRoutes.phOrders),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+      ];
+    }
+
+    return null;
   }
 }
 
-// ── شريط التنبيه ─────────────────────────────────────────────────────────
-enum _AlertTone { brand, info }
-
-// سطر واحد يقول «هذا ما ينتظرك»: أيقونة في بداية القراءة، عنوان وسطر
-// إرشاد، وشيفرون في نهايتها.
-class _AlertStrip extends StatelessWidget {
-  const _AlertStrip({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.tone,
-    required this.onTap,
-  });
-
-  final AppIcons icon;
-  final String title;
-  final String subtitle;
-  final _AlertTone tone;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    final tk = context.tokens;
-
-    final (Color surface, Color accent) = switch (tone) {
-      _AlertTone.brand => (tk.brandSurface, cs.primary),
-      _AlertTone.info => (tk.successSurface, tk.success),
-    };
-
-    return Material(
-      color: surface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: accent.withValues(alpha: 0.2)),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: 10,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(child: AppIcon(icon, size: 18, color: accent)),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: context.text.titleSmall?.copyWith(color: accent),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      subtitle,
-                      style: context.text.labelSmall?.copyWith(color: tk.hint),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              AppIcon(AppIcons.chevronForwardRtl, size: 16, color: accent),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── بلاطة إجراء ──────────────────────────────────────────────────────────
-// نمطان من مكوّن واحد: [primary] إجراء الشاشة الرئيسي — بعرض كامل وبلون
-// العلامة وشيفرون؛ والعادي بلاطة هادئة تُصفّ جنب أختها.
-class _ActionTile extends StatelessWidget {
-  const _ActionTile({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.subtitle,
-    this.action,
-    this.compact = false,
-  });
-
-  final AppIcons icon;
-  final String label;
-  final String? subtitle;
-
-  /// سطر الفعل أسفل البلاطة («تصفّح واشترِ») بشيفرون — يقول ما يحدث عند
-  /// الضغط، فتُقرأ البلاطة زرّاً لا بطاقةَ عنوان.
-  final String? action;
-
-  /// وضعٌ رأسيّ ضيّق: بلاطتان في صفٍّ واحد بدل بلاطةٍ بعرض الصفحة.
-  final bool compact;
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    final tk = context.tokens;
-
-    final fg = cs.onSurface;
-    final iconBg = cs.primary;
-    final iconFg = cs.onPrimary;
-
-    if (compact) return _buildCompact(context, cs, tk, fg, iconBg, iconFg);
-
-    return Material(
-      color: cs.surface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: cs.outline),
-          ),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Center(
-                  child: AppIcon(icon, size: 16, color: iconFg),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      label,
-                      style: context.text.titleSmall?.copyWith(color: fg),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: context.text.labelSmall?.copyWith(
-                          color: tk.hint,
-                          height: 1.35,
-                        ),
-                        maxLines: 2,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              AppIcon(AppIcons.chevronForwardRtl, size: 16, color: cs.primary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  // الوضع المضغوط: الأيقونة فوق، ثم الاسم، ثم الشرح، وسطر الفعل في قاع
-  // البلاطة — موضعٌ واحد في البلاطتين مهما اختلف طول الشرح.
-  Widget _buildCompact(
-    BuildContext context,
-    ColorScheme cs,
-    TawridTokens tk,
-    Color fg,
-    Color iconBg,
-    Color iconFg,
-  ) {
-    return Material(
-      color: cs.surface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: cs.outline),
-          ),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Center(child: AppIcon(icon, size: 18, color: iconFg)),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                label,
-                style: context.text.titleSmall?.copyWith(color: fg),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle!,
-                  style: context.text.labelSmall?.copyWith(
-                    color: tk.hint,
-                    height: 1.35,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              // يدفع سطر الفعل إلى القاع فتستوي البلاطتان ارتفاعاً.
-              const Spacer(),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      action ?? 'افتح',
-                      style:
-                          context.text.labelMedium?.copyWith(color: cs.primary),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  AppIcon(
-                    AppIcons.chevronForwardRtl,
-                    size: 14,
-                    color: cs.primary,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// رابط «عرض الكل» — نصّ بلون العلامة وشيفرون في نهاية القراءة.
-class _SeeAllLink extends StatelessWidget {
-  const _SeeAllLink({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: 2,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'عرض الكل',
-              style: context.text.labelMedium?.copyWith(color: cs.primary),
-            ),
-            const SizedBox(width: 2),
-            AppIcon(AppIcons.chevronForwardRtl, size: 14, color: cs.primary),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // ── بانر الإعلانات ────────────────────────────────────────────────────────
 class _AdsBanner extends StatefulWidget {

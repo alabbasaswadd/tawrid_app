@@ -12,7 +12,6 @@ import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/contact_launcher.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 StatusTone orderTone(SupplyOrderStatus s) => switch (s) {
       SupplyOrderStatus.pending => StatusTone.warning,
@@ -148,17 +147,17 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const DrawerMenuButton(),
-        title: const Text('طلبات التوريد'),
+      appBar: InnerTopBar(
+        title: 'طلبات التوريد',
+        leading: const DrawerMenuButton(bordered: true),
         actions: [
           IconButton(
-            icon: const Icon(Icons.sort),
+            icon: const AppIcon(AppIcons.arrowUpDown, size: 20),
             tooltip: 'ترتيب',
             onPressed: _showSortSheet,
           ),
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const AppIcon(AppIcons.refreshCw, size: 20),
             tooltip: 'تحديث',
             onPressed: _loading ? null : _load,
           ),
@@ -170,7 +169,7 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final all = _orders ?? const <SupplyOrderSummary>[];
     final shown = all.where((o) => _tab.matches(o.status)).toList()
@@ -224,8 +223,8 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
                   // ListView لا Center، ليبقى السحب للتحديث عاملاً وهي فارغة
                   children: [
                     const SizedBox(height: AppSpacing.x3l),
-                    EmptyState(
-                      icon: Icons.local_shipping_outlined,
+                    UiEmpty(
+                      icon: AppIcons.truck,
                       message: switch (_tab) {
                         _OrdersTab.active =>
                           'لا طلبيات جارية — تصفّح العروض وأضف ما تحتاجه',
@@ -346,7 +345,7 @@ class _OrderCard extends StatelessWidget {
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 2),
-                                  child: Icon(Icons.chat,
+                                  child: AppIcon(AppIcons.messageSquare,
                                       size: 18, color: cs.primary),
                                 ),
                               ),

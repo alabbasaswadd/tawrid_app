@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tawrid_app/app/feature_flags.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
@@ -16,15 +17,17 @@ import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/offer_summary_card.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 import 'package:tawrid_app/features/wh_orders/wh_orders_page.dart' show whOrderTone;
 
-// الصفحة الرئيسية للمستودع (Figma: المستودع / الرئيسية).
+// الصفحة الرئيسية للمستودع.
 //
-// لوحة عمل لا فيد: أربعة عدّادات تقول ما ينتظر قراراً، تنبيه للعروض
-// المقاربة على الانتهاء، إجراء رئيسي واحد (إنشاء عرض)، ثم الطلبات
-// الجديدة — وهي ما يُفتح التطبيق لأجله صباحاً.
+// نفس طبقات رئيسية الصيدلية بمحتوى المستودع — الشريط الأخضر، فبطاقة
+// الحالة، فشبكة الأقسام، فالطلبات الجديدة. التطابق مقصود: مَن استعمل
+// إحدى الواجهتين يعرف الأخرى بلا تعلّم، والفرق في البيانات لا في الشكل.
+//
+// لوحة عمل لا فيد: بطاقة الحالة تقول ما ينتظر قراراً صباحاً، والطلبات
+// الجديدة أسفلها هي ما يُفتح التطبيق لأجله.
 class WhHomePage extends ConsumerStatefulWidget {
   const WhHomePage({super.key});
 
@@ -125,7 +128,7 @@ class _WhHomePageState extends ConsumerState<WhHomePage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final newOrders =
         _orders.where((o) => o.status == SupplyOrderStatus.pending).toList();
@@ -133,79 +136,46 @@ class _WhHomePageState extends ConsumerState<WhHomePage> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.x3l),
+          AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.x3l),
       children: [
-        // شبكة العدّادات — طلبات جديدة + عروض سارية.
-        Row(
-          children: [
-            Expanded(
-              child: SummaryCounter(
-                value: '$_newOrders',
-                label: 'طلبات جديدة',
-                icon: AppIcons.clipboardList,
-                onTap: () => context.go(TRoutes.whOrders),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: SummaryCounter(
-                value: '${_activeOffers.length}',
-                label: 'عرضاً سارياً',
-                icon: AppIcons.tag,
-                onTap: () => context.push(TRoutes.whOffers),
-              ),
-            ),
-          ],
-        ),
-        // بانر قيد التجهيز — يظهر فقط حين توجد طلبات تُعالَج.
-        if (_processing > 0) ...[
-          const SizedBox(height: AppSpacing.md),
-          _ProcessingChip(count: _processing, onTap: () => context.go(TRoutes.whOrders)),
-        ],
+        // ١ — ما الذي ينتظرك.
+        _statusCard(expiring.length),
 
-        // تنبيه العروض المقاربة على الانتهاء — يظهر حين يوجد ما ينتهي فعلاً.
-        if (expiring.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          _ExpiryAlert(
-            count: expiring.length,
-            onTap: () => context.push(TRoutes.whOffers),
-          ),
-        ],
+        const SizedBox(height: AppSpacing.lg),
 
-        const SizedBox(height: AppSpacing.md),
-        // زر إنشاء عرض — يظهر دائماً.
+        // زرّ إنشاء عرض — الإجراء الذي يُفتح التطبيق لأجله حين لا طلب
+        // ينتظر، فيبقى بارزاً فوق الشبكة لا بلاطةً فيها.
         AppButton(
           label: 'إنشاء عرض جديد',
           variant: _activeOffers.isEmpty ? AppButtonVariant.filled : AppButtonVariant.outline,
-          icon: Icons.add,
+          icon: AppIcons.plus,
           onPressed: () async {
             await context.push(TRoutes.whCreateOffer);
             if (mounted) await _load(silent: true);
           },
         ),
 
-        // استيراد المخزون — مدخلُه في الرئيسية لا في الدرج وحده: هو أوّل
-        // ما يفعله مستودعٌ جديد، ومن دونه «أدويتي» فارغة فلا عرضَ يُنشأ.
-        const SizedBox(height: AppSpacing.md),
-        _ImportBanner(
-          onTap: () async {
-            await context.push(TRoutes.whImportInventory);
-            if (mounted) await _load(silent: true);
-          },
-        ),
+        const SizedBox(height: AppSpacing.x2l),
 
-        const SizedBox(height: AppSpacing.lg),
+        // ٢ — إلى أين أذهب.
+        AppSectionHeader(title: 'الأقسام الرئيسية'),
+        const SizedBox(height: AppSpacing.md),
+        SectionGrid(tiles: _sections()),
+
+        const SizedBox(height: AppSpacing.x2l),
+
+        // ٣ — ما يُفتح التطبيق لأجله صباحاً.
         AppSectionHeader(
           title: 'الطلبات الجديدة',
-          trailing: _SeeAllLink(onTap: () => context.go(TRoutes.whOrders)),
+          trailing: SeeAllLink(onTap: () => context.go(TRoutes.whOrders)),
         ),
         const SizedBox(height: AppSpacing.sm),
 
         if (newOrders.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-            child: EmptyState(
-              icon: Icons.inbox_outlined,
+            child: UiEmpty(
+              icon: AppIcons.inbox,
               message: 'لا طلبات جديدة بانتظار قرارك',
             ),
           )
@@ -224,193 +194,123 @@ class _WhHomePageState extends ConsumerState<WhHomePage> {
       ],
     );
   }
-}
 
-// تنبيه العروض المقاربة على الانتهاء (Figma: سطح تحذيري ذهبي).
-class _ExpiryAlert extends StatelessWidget {
-  const _ExpiryAlert({required this.count, required this.onTap});
-  final int count;
-  final VoidCallback onTap;
+  /// بطاقة الحالة — أولويةٌ صارمة: ما ينتظر قراراً أوّلاً، ثم ما يفوت وقته،
+  /// ثم ما يجري تجهيزه، ثم السكون. واحدةٌ لا أكثر مهما اجتمعت الأحوال.
+  Widget _statusCard(int expiring) {
+    if (_newOrders > 0) {
+      return StatusHeroCard(
+        icon: AppIcons.clipboardList,
+        title: switch (_newOrders) {
+          1 => 'طلبٌ واحد بانتظار قرارك',
+          2 => 'طلبان بانتظار قرارك',
+          _ when _newOrders <= 10 => '$_newOrders طلبات بانتظار قرارك',
+          _ => '$_newOrders طلباً بانتظار قرارك',
+        },
+        subtitle: 'اضغط لمراجعتها وتسعيرها',
+        footnote: 'الصيدليات تنتظر ردّك',
+        badge: 'يحتاج قراراً',
+        tone: StatusHeroTone.busy,
+        onTap: () => context.go(TRoutes.whOrders),
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    final tk = context.tokens;
-    return Material(
-      color: tk.warningSurface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Icon(Icons.warning_amber_rounded, size: 22, color: tk.warning),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '$count ${count == 1 ? 'عرض يقارب' : 'عروض تقارب'} على الانتهاء',
-                      style: context.text.titleSmall?.copyWith(color: tk.warning),
-                    ),
-                    Text('راجع العروض وجدّد مدتها قبل انتهائها',
-                        style:
-                            context.text.bodySmall?.copyWith(color: tk.warning)),
-                  ],
-                ),
-              ),
-              AppIcon(AppIcons.chevronForwardRtl, size: 16, color: tk.warning),
-            ],
-          ),
-        ),
-      ),
+    // تنبيهٌ لا يُؤجَّل: العرض المنتهي يسقط من السوق بلا إشعار.
+    if (expiring > 0) {
+      return StatusHeroCard(
+        icon: AppIcons.clock,
+        title: '$expiring ${expiring == 1 ? 'عرض يقارب' : 'عروض تقارب'} '
+            'على الانتهاء',
+        subtitle: 'جدّد مدّتها قبل أن تسقط من السوق',
+        footnote: 'ثلاثة أيام أو أقل',
+        badge: 'يفوت وقته',
+        tone: StatusHeroTone.urgent,
+        onTap: () => context.push(TRoutes.whOffers),
+      );
+    }
+
+    if (_processing > 0) {
+      return StatusHeroCard(
+        icon: AppIcons.package,
+        title: switch (_processing) {
+          1 => 'طلبٌ واحد قيد التجهيز',
+          2 => 'طلبان قيد التجهيز',
+          _ when _processing <= 10 => '$_processing طلبات قيد التجهيز',
+          _ => '$_processing طلباً قيد التجهيز',
+        },
+        subtitle: 'اضغط لمتابعة ما بقي منها',
+        footnote: 'لا جديد ينتظر قرارك',
+        badge: 'يجري العمل',
+        tone: StatusHeroTone.good,
+        onTap: () => context.go(TRoutes.whOrders),
+      );
+    }
+
+    return StatusHeroCard(
+      icon: AppIcons.warehouse,
+      title: 'مستودعك هادئ',
+      subtitle: '${_activeOffers.length} '
+          '${_activeOffers.length == 1 ? 'عرضٌ سارٍ' : 'عرضاً سارياً'} '
+          'في السوق الآن',
+      footnote: 'لا طلب ينتظر قرارك',
+      badge: 'مستقر',
+      actionIcon: AppIcons.tag,
+      onActionTap: () => context.push(TRoutes.whOffers),
     );
   }
-}
 
-// بانر "قيد التجهيز" — شريط صغير يُعرض بدل عدّاد الشبكة عند وجود طلبات تُعالَج.
-// مدخل استيراد المخزون — سطرٌ واحد يقول ما يفعله ولمَن.
-//
-// بطاقةٌ لا زرّ: الزرّ الثالث على التوالي يختفي بين سابقيه، والبطاقة
-// بسطر شرحها تقول لماذا يُضغط — «حدّث مخزونك من ملف جردك» تعني لصاحب
-// المستودع أكثر ممّا تعنيه كلمة «استيراد» وحدها.
-class _ImportBanner extends StatelessWidget {
-  const _ImportBanner({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    final tk = context.tokens;
-
-    return Material(
-      color: cs.surface,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: cs.outline),
-          ),
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: tk.brandSurfaceSubtle,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Center(
-                  child: AppIcon(AppIcons.fileUp, size: 18, color: cs.primary),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'استورد أدويتك بالذكاء الاصطناعي',
-                      style: context.text.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'ارفع ملف جردك ويتكفّل الباقي — ثم تراجع ما استخرجه',
-                      style: context.text.labelSmall?.copyWith(color: tk.hint),
-                      maxLines: 2,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              AppIcon(
-                AppIcons.chevronForwardRtl,
-                size: 16,
-                color: cs.primary,
-              ),
-            ],
-          ),
-        ),
+  /// وجهات المستودع — هذه الشبكة هي خريطة التطبيق الوحيدة: الدرج
+  /// مبدِّلُ فروعٍ لا أكثر، فما لا بلاطةَ له هنا لا مدخلَ له.
+  List<SectionTile> _sections() => [
+    SectionTile(
+      icon: AppIcons.clipboardList,
+      label: 'الطلبات',
+      onTap: () => context.go(TRoutes.whOrders),
+    ),
+    SectionTile(
+      icon: AppIcons.tag,
+      label: 'عروضي',
+      onTap: () => context.push(TRoutes.whOffers),
+    ),
+    SectionTile(
+      icon: AppIcons.package,
+      label: 'أدويتي',
+      onTap: () => context.go(TRoutes.whMedicines),
+    ),
+    // مدخلٌ في الرئيسية لا في الدرج وحده: هو أوّل ما يفعله مستودعٌ جديد،
+    // ومن دونه «أدويتي» فارغة فلا عرضَ يُنشأ.
+    SectionTile(
+      icon: AppIcons.fileUp,
+      label: 'استيراد المخزون',
+      onTap: () async {
+        await context.push(TRoutes.whImportInventory);
+        if (mounted) await _load(silent: true);
+      },
+    ),
+    SectionTile(
+      icon: AppIcons.bookOpen,
+      label: 'الكتالوج العام',
+      onTap: () => context.push(TRoutes.whMedicineCatalog),
+    ),
+    SectionTile(
+      icon: AppIcons.megaphone,
+      label: 'إعلانات الخصم',
+      onTap: () => context.push(TRoutes.whAnnouncements),
+    ),
+    // مخفيّةٌ بمفتاح ميزة: بلاطةٌ تظهر وتغيب تكسر ثبات الشبكة الذي هو
+    // فائدتها كلّها، فتبقى خارجها حتى تُفتح.
+    if (FeatureFlags.tenders)
+      SectionTile(
+        icon: AppIcons.fileText,
+        label: 'طلبات التسعير',
+        onTap: () => context.push(TRoutes.whTenders),
       ),
-    );
-  }
-}
-
-class _ProcessingChip extends StatelessWidget {
-  const _ProcessingChip({required this.count, required this.onTap});
-  final int count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    final tk = context.tokens;
-    return Material(
-      color: tk.brandSurface,
-      borderRadius: BorderRadius.circular(AppRadius.full),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(AppIcons.clock, size: 16, color: cs.primary),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                // «في سلتك» نصُّ الصيدلي: المستودع لا سلّة له، وهذه
-                // طلباتٌ واردةٌ إليه لا مشترياتٌ له.
-                switch (count) {
-                  1 => 'طلب واحد قيد التجهيز',
-                  2 => 'طلبان قيد التجهيز',
-                  _ when count <= 10 => '$count طلبات قيد التجهيز',
-                  _ => '$count طلباً قيد التجهيز',
-                },
-                style: context.text.bodySmall?.copyWith(color: cs.primary),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              AppIcon(AppIcons.chevronForwardRtl, size: 14, color: tk.hint),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SeeAllLink extends StatelessWidget {
-  const _SeeAllLink({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('عرض الكل',
-              style: context.text.bodySmall?.copyWith(color: cs.primary)),
-          const SizedBox(width: 2),
-          AppIcon(AppIcons.chevronForwardRtl, size: 14, color: cs.primary),
-        ],
-      ),
-    );
-  }
+    SectionTile(
+      icon: AppIcons.messageSquare,
+      label: 'الرسائل',
+      onTap: () => context.go(TRoutes.whConversations),
+    ),
+  ];
 }
 
 // بطاقة الطلب الوارد (Figma: بطاقة طلب) — مشتركة بين الرئيسية وشاشة

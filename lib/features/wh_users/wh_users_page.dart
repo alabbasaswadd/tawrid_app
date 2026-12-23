@@ -10,7 +10,6 @@ import 'package:tawrid_app/repositories/warehouse_profile_repository.dart';
 import 'package:tawrid_app/models/warehouse_user_models.dart';
 import 'package:tawrid_app/repositories/warehouse_user_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // إدارة موظّفي المستودع — للمدير فقط (الخادم يفرضها بسياسة Warehouse.Admin،
 // والمدخل في «المزيد» مخفيّ عن الموظّف فلا يصطدم بـ403).
@@ -220,21 +219,21 @@ class _WhUsersPageState extends ConsumerState<WhUsersPage> {
 
     if (me != null && !isAdmin) {
       return Scaffold(
-        appBar: AppBar(title: const Text('موظّفو المستودع')),
+        appBar: const InnerTopBar(title: 'موظّفو المستودع'),
         body: const UiEmpty(
           message: 'لا تملك صلاحية الوصول لهذه الصفحة',
           description: 'هذه الصفحة متاحة للمدير فقط',
-          appIcon: AppIcons.alertTriangle,
+          icon: AppIcons.alertTriangle,
         ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('موظّفو المستودع'),
+      appBar: InnerTopBar(
+        title: 'موظّفو المستودع',
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const AppIcon(AppIcons.refreshCw, size: 20),
             tooltip: 'تحديث',
             onPressed: _loading ? null : _load,
           ),
@@ -243,7 +242,7 @@ class _WhUsersPageState extends ConsumerState<WhUsersPage> {
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'wh_users_fab',
         onPressed: _create,
-        icon: const Icon(Icons.person_add_alt),
+        icon: const AppIcon(AppIcons.userPlus),
         label: const Text('موظّف جديد'),
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
@@ -252,15 +251,15 @@ class _WhUsersPageState extends ConsumerState<WhUsersPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton(variant: SkeletonVariant.row);
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final users = _users ?? const <WarehouseUser>[];
     if (users.isEmpty) {
       return ListView(
         children: const [
           SizedBox(height: AppSpacing.x3l),
-          EmptyState(
-            icon: Icons.group_outlined,
+          UiEmpty(
+            icon: AppIcons.users,
             message: 'لا موظّفين بعد — أضف حساباً لكل موظّف ليعمل باسمه',
           ),
         ],
@@ -303,7 +302,7 @@ class _WhUsersPageState extends ConsumerState<WhUsersPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.warning_amber_rounded, size: 18, color: tk.warning),
+              AppIcon(AppIcons.alertTriangle, size: 18, color: tk.warning),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
@@ -386,7 +385,7 @@ class _UserCard extends StatelessWidget {
             children: [
               TextButton.icon(
                 onPressed: busy ? null : onEdit,
-                icon: const Icon(Icons.edit_outlined, size: 16),
+                icon: const AppIcon(AppIcons.pencil, size: 16),
                 label: const Text('تعديل'),
               ),
               TextButton(
@@ -657,7 +656,7 @@ class _UserFormSheetState extends ConsumerState<_UserFormSheet> {
             if (_roleLocked)
               Row(
                 children: [
-                  Icon(Icons.lock_outline, size: 14, color: tk.hint),
+                  AppIcon(AppIcons.lock, size: 14, color: tk.hint),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text('آخر مدير فعّال — لا يمكن خفض رتبته',

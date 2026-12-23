@@ -9,7 +9,6 @@ import 'package:tawrid_app/core/session/pharmacy_session.dart';
 import 'package:tawrid_app/models/pharmacy_auth_models.dart';
 import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/font_scale_sheet.dart';
 
 // حساب الصيدلية (Figma: الصيدلي / حسابي).
@@ -23,9 +22,9 @@ class PhMorePage extends ConsumerWidget {
     final me = ref.watch(pharmacyMeProvider).value;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: const DrawerMenuButton(),
-        title: const Text('حسابي'),
+      appBar: const InnerTopBar(
+        title: 'حسابي',
+        leading: DrawerMenuButton(bordered: true),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -42,12 +41,12 @@ class PhMorePage extends ConsumerWidget {
           const _GroupLabel('الإعدادات'),
           _Group(children: [
             _Row(
-              icon: Icons.notifications_outlined,
+              icon: AppIcons.bell,
               label: 'الإشعارات',
               onTap: () => context.push(TRoutes.phNotificationSettings),
             ),
             _Row(
-              icon: Icons.text_fields_outlined,
+              icon: AppIcons.sliders,
               label: 'حجم الخط',
               value: ref.watch(fontScaleProvider).label,
               onTap: () => showFontScaleSheet(context, ref),
@@ -61,7 +60,7 @@ class PhMorePage extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.logout, size: 18, color: cs.error),
+                AppIcon(AppIcons.logOut, size: 18, color: cs.error),
                 const SizedBox(width: AppSpacing.sm),
                 Text('تسجيل الخروج',
                     style: context.text.titleSmall?.copyWith(color: cs.error)),
@@ -153,7 +152,7 @@ class _IdentityCard extends StatelessWidget {
           const StatusBadge(
               label: 'موثّق',
               tone: StatusTone.success,
-              appIcon: AppIcons.check),
+              icon: AppIcons.check),
           const SizedBox(width: AppSpacing.sm),
           // دائرةٌ واحدة في طرف البطاقة لا دائرتان: أفاتارُ الجهة كان
           // زينةً تكرّر ما يقوله الاسم، ومكانُه أحقُّ بالإجراء.
@@ -213,7 +212,7 @@ class _Row extends StatelessWidget {
     this.value,
   });
 
-  final IconData icon;
+  final AppIcons icon;
   final String label;
   final VoidCallback onTap;
   final String? value;
@@ -230,7 +229,7 @@ class _Row extends StatelessWidget {
             horizontal: AppSpacing.lg, vertical: AppSpacing.md),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: cs.onSurfaceVariant),
+            AppIcon(icon, size: 20, color: cs.onSurfaceVariant),
             const SizedBox(width: AppSpacing.md),
             Expanded(child: Text(label, style: context.text.bodyMedium)),
             if (value != null) ...[

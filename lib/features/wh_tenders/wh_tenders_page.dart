@@ -10,7 +10,6 @@ import 'package:tawrid_app/models/tender_models.dart';
 import 'package:tawrid_app/repositories/tender_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// سطر في لوح طلبات التسعير: إمّا طلب مفتوح لم أُسعّره، وإمّا عرض سعر
 /// قدّمتُه على طلب.
@@ -144,11 +143,11 @@ class _WhTendersPageState extends ConsumerState<WhTendersPage> {
     return Scaffold(
       appBar: InnerTopBar(
         title: 'طلبات التسعير',
-        trailing: IconButton(
-          icon: const Icon(Icons.refresh, size: 20),
+        actions: [IconButton(
+          icon: const AppIcon(AppIcons.refreshCw, size: 20),
           tooltip: 'تحديث',
           onPressed: _loading ? null : _load,
-        ),
+        )],
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
@@ -156,7 +155,7 @@ class _WhTendersPageState extends ConsumerState<WhTendersPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final all = _entries ?? const <_BoardEntry>[];
     final shown = all.where(_tab.matches).toList();
@@ -210,8 +209,8 @@ class _WhTendersPageState extends ConsumerState<WhTendersPage> {
               ? ListView(
                   children: [
                     const SizedBox(height: AppSpacing.x3l),
-                    EmptyState(
-                      icon: Icons.request_quote_outlined,
+                    UiEmpty(
+                      icon: AppIcons.fileText,
                       message: switch (_tab) {
                         _BoardTab.all =>
                           'لا طلبات تسعير منشورة ضمن مناطق تغطيتك حالياً',

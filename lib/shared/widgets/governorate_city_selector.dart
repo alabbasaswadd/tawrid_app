@@ -4,6 +4,7 @@ import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/models/geo_models.dart';
 import 'package:tawrid_app/repositories/geo_repository.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // زوج قوائم منسدلة (محافظة ← مدينة) تُحمَّل من الخادم (governoratesProvider)
 // بدل الكتابة الحرّة — تغيير المحافظة يُصفّي قائمة المدن تلقائياً ويصفّر
@@ -45,7 +46,7 @@ class GovernorateCitySelector extends ConsumerWidget {
               initialValue: governorateId,
               decoration: const InputDecoration(
                 labelText: 'المحافظة',
-                prefixIcon: Icon(Icons.map_outlined),
+                prefixIcon: AppIcon(AppIcons.mapPin),
               ),
               items: governorates
                   .map((g) => DropdownMenuItem(value: g.id, child: Text(g.name)))
@@ -64,7 +65,7 @@ class GovernorateCitySelector extends ConsumerWidget {
               initialValue: cityId,
               decoration: InputDecoration(
                 labelText: cityRequired ? 'المدينة' : 'المدينة (اختياري)',
-                prefixIcon: const Icon(Icons.location_city_outlined),
+                prefixIcon: const AppIcon(AppIcons.building),
               ),
               items: (selected?.cities ?? const [])
                   .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))

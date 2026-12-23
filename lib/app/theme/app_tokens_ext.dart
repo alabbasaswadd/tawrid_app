@@ -26,6 +26,9 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
     required this.brandDeep,
     required this.brandSurface,
     required this.brandSurfaceSubtle,
+    required this.headerSurface,
+    required this.headerElevated,
+    required this.onHeader,
   });
 
   final Color surfaceAlt;
@@ -52,6 +55,29 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
   // أسطح العلامة — خلفية خضراء فاتحة للشارات والأيقونات الدائرية.
   final Color brandSurface;
   final Color brandSurfaceSubtle;
+
+  // الرأس الأخضر — الشريط العلوي للرئيسيتين، وبطاقة الحالة تحته، ونصّهما.
+  // منفصلة عن primary لأن هذه الأسطح تبقى داكنة في الوضعين، بينما يصير
+  // primary في الوضع الداكن تيلاً فاتحاً لا يصلح شريطاً بعرض الشاشة.
+  final Color headerSurface;
+  final Color headerElevated;
+  final Color onHeader;
+
+  /// نصٌّ ثانوي على السطح الأخضر — سطر التحية وشرح بطاقة الحالة.
+  Color get onHeaderMuted => onHeader.withValues(alpha: 0.72);
+
+  /// حدٌّ خفيف يفصل عنصراً عن السطح الأخضر (أزرار الشريط الدائرية).
+  Color get onHeaderOutline => onHeader.withValues(alpha: 0.22);
+
+  /// تعبئة خفيفة فوق السطح الأخضر (مربّع أيقونة بطاقة الحالة).
+  Color get onHeaderFill => onHeader.withValues(alpha: 0.12);
+
+  // نقاط الحالة على السطح الأخضر. لا تُؤخذ من success/warning/danger لأن
+  // نظائرها الفاتحة داكنةٌ عمداً (لتُقرأ على أبيض)، وعلى سطحٍ داكن تختفي.
+  // وهي ثابتةٌ في الوضعين لأن سطحها ثابتٌ في الوضعين.
+  Color get onHeaderGood => AppPalette.successDark;
+  Color get onHeaderBusy => AppPalette.warningDark;
+  Color get onHeaderUrgent => AppPalette.errorDark;
 
   // الفصل بين الأسطح بالحدّ لا بالظلّ: حدٌّ ١px بلون outline يرسم حافّةً
   // صريحة تُقرأ في الوضعين، بينما الظلّ يبهت على الخلفية الداكنة ويضيف
@@ -80,6 +106,9 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
     brandDeep: AppPalette.brandDeepLight,
     brandSurface: AppPalette.brandSurfaceLight,
     brandSurfaceSubtle: AppPalette.brandSurfaceSubtleLight,
+    headerSurface: AppPalette.headerSurfaceLight,
+    headerElevated: AppPalette.headerElevatedLight,
+    onHeader: AppPalette.onHeaderLight,
   );
 
   static final dark = TawridTokens(
@@ -101,6 +130,9 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
     brandDeep: AppPalette.brandDeepDark,
     brandSurface: AppPalette.brandSurfaceDark,
     brandSurfaceSubtle: AppPalette.brandSurfaceSubtleDark,
+    headerSurface: AppPalette.headerSurfaceDark,
+    headerElevated: AppPalette.headerElevatedDark,
+    onHeader: AppPalette.onHeaderDark,
   );
 
   @override
@@ -123,6 +155,9 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
     Color? brandDeep,
     Color? brandSurface,
     Color? brandSurfaceSubtle,
+    Color? headerSurface,
+    Color? headerElevated,
+    Color? onHeader,
   }) {
     return TawridTokens(
       surfaceAlt: surfaceAlt ?? this.surfaceAlt,
@@ -143,6 +178,9 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
       brandDeep: brandDeep ?? this.brandDeep,
       brandSurface: brandSurface ?? this.brandSurface,
       brandSurfaceSubtle: brandSurfaceSubtle ?? this.brandSurfaceSubtle,
+      headerSurface: headerSurface ?? this.headerSurface,
+      headerElevated: headerElevated ?? this.headerElevated,
+      onHeader: onHeader ?? this.onHeader,
     );
   }
 
@@ -169,6 +207,9 @@ class TawridTokens extends ThemeExtension<TawridTokens> {
       brandDeep: l(brandDeep, other.brandDeep),
       brandSurface: l(brandSurface, other.brandSurface),
       brandSurfaceSubtle: l(brandSurfaceSubtle, other.brandSurfaceSubtle),
+      headerSurface: l(headerSurface, other.headerSurface),
+      headerElevated: l(headerElevated, other.headerElevated),
+      onHeader: l(onHeader, other.onHeader),
     );
   }
 }

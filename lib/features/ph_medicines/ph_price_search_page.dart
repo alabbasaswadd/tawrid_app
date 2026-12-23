@@ -14,7 +14,6 @@ import 'package:tawrid_app/repositories/medicine_search_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/quantity_dialog.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/widgets/offer_summary_card.dart';
 
@@ -274,10 +273,10 @@ class _PhPriceSearchPageState extends ConsumerState<PhPriceSearchPage> {
             ? 'البحث في المستودع'
             : 'بحث الأسعار',
         // زر السلّة في الطرف المقابل لزر الرجوع (Figma).
-        trailing: CartButton(
+        actions: [CartButton(
           count: cartCount,
           onTap: () => context.push(TRoutes.phCart),
-        ),
+        )],
       ),
       body: Column(
         children: [
@@ -459,7 +458,7 @@ class _PhPriceSearchPageState extends ConsumerState<PhPriceSearchPage> {
     // بدل دوّارة لا تقول شيئاً.
     if (_loading) return const AppListSkeleton(count: 4);
     if (_error != null && _results.isEmpty) {
-      return ErrorState.of(_error!, onRetry: () => _run(reset: true));
+      return UiError.of(_error!, onRetry: () => _run(reset: true));
     }
 
     if (_results.isEmpty) {
@@ -467,6 +466,7 @@ class _PhPriceSearchPageState extends ConsumerState<PhPriceSearchPage> {
         children: [
           const SizedBox(height: AppSpacing.x3l),
           UiEmpty(
+            icon: AppIcons.search,
             message: 'لا أسعار مطابقة',
             description: _source == MedicineSearchSource.offersOnly
                 ? 'لا عرض ساري يتضمّن هذا الدواء ضمن ما يغطّي منطقتك — جرّب '
@@ -731,7 +731,7 @@ class _PriceResultCard extends StatelessWidget {
                     if (r.isUnpriced)
                       AppButton(
                         label: 'اطلب تسعيره',
-                        icon: Icons.request_quote_outlined,
+                        icon: AppIcons.fileText,
                         fullWidth: false,
                         compact: true,
                         variant: AppButtonVariant.tonal,
@@ -740,7 +740,7 @@ class _PriceResultCard extends StatelessWidget {
                     else
                       AppButton(
                         label: 'أضف للسلة',
-                        icon: Icons.add,
+                        icon: AppIcons.plus,
                         fullWidth: false,
                         compact: true,
                         loading: adding,
@@ -749,7 +749,7 @@ class _PriceResultCard extends StatelessWidget {
                     if (onComparePrices != null)
                       AppButton(
                         label: 'مقارنة الأسعار',
-                        icon: Icons.compare_arrows,
+                        icon: AppIcons.arrowLeftRight,
                         fullWidth: false,
                         compact: true,
                         variant: AppButtonVariant.tonal,

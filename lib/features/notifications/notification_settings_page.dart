@@ -6,7 +6,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/notification_models.dart';
 import 'package:tawrid_app/repositories/notification_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // إعدادات الإشعارات — القائمة كلها تأتي من كتالوج الخادم (النوع والعنوان
 // والوصف وهل هو قابل للتعطيل)، فالتطبيق لا يعرف الأنواع مسبقاً ونوع جديد
@@ -75,22 +74,22 @@ class _NotificationSettingsPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إعدادات الإشعارات')),
+      appBar: const InnerTopBar(title: 'إعدادات الإشعارات'),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
   }
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final settings = _settings ?? const <NotificationSetting>[];
     if (settings.isEmpty) {
       return ListView(
         children: const [
           SizedBox(height: AppSpacing.x3l),
-          EmptyState(
-            icon: Icons.tune,
+          UiEmpty(
+            icon: AppIcons.sliders,
             message: 'لا أنواع إشعارات متاحة لهذا الحساب',
           ),
         ],
@@ -131,7 +130,7 @@ class _NotificationSettingsPageState
                           const SizedBox(height: AppSpacing.xs),
                           Row(
                             children: [
-                              Icon(Icons.lock_outline, size: 13, color: tk.hint),
+                              AppIcon(AppIcons.lock, size: 13, color: tk.hint),
                               const SizedBox(width: 4),
                               Text('إشعار نظام — لا يمكن تعطيله',
                                   style: context.text.labelSmall

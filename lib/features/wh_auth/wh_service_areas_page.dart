@@ -9,7 +9,6 @@ import 'package:tawrid_app/models/geo_models.dart';
 import 'package:tawrid_app/repositories/geo_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_service_area_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // مناطق التغطية (Figma: المستودع / مناطق التغطية).
 //
@@ -179,7 +178,7 @@ class _WhServiceAreasPageState extends ConsumerState<WhServiceAreasPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final tk = context.tokens;
     final cs = context.colors;
@@ -242,8 +241,8 @@ class _WhServiceAreasPageState extends ConsumerState<WhServiceAreasPage> {
         const SizedBox(height: AppSpacing.lg),
 
         if (_visible.isEmpty)
-          const EmptyState(
-            icon: Icons.place_outlined,
+          const UiEmpty(
+            icon: AppIcons.mapPin,
             message: 'لا محافظة أو مدينة تطابق بحثك',
           )
         else

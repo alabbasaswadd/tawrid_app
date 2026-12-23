@@ -118,7 +118,7 @@ class _AppSearchBarState extends State<AppSearchBar> {
             InkWell(
               onTap: widget.onClearTap,
               borderRadius: BorderRadius.circular(AppRadius.full),
-              child: Icon(Icons.close, size: 18, color: cs.onSurfaceVariant),
+              child: AppIcon(AppIcons.x, size: 18, color: cs.onSurfaceVariant),
             ),
           ] else if (!_hasText && widget.onScanTap != null) ...[
             const SizedBox(width: 10),

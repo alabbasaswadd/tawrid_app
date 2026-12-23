@@ -6,7 +6,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/repositories/warehouse_settings_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // إعدادات الطلبيات (Figma: المستودع / إعدادات الطلبيات).
 //
@@ -117,7 +116,7 @@ class _WhOrderSettingsPageState extends ConsumerState<WhOrderSettingsPage> {
       body: _loading
           ? const AppDetailSkeleton()
           : _error != null
-          ? ErrorState.of(_error!, onRetry: _load)
+          ? UiError.of(_error!, onRetry: _load)
           : ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.page,

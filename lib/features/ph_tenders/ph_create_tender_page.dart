@@ -11,7 +11,6 @@ import 'package:tawrid_app/repositories/medicine_catalog_repository.dart';
 import 'package:tawrid_app/repositories/tender_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// صنف مختار في الطلب — اسم من الكتالوج وكمية يحدّدها الصيدلي.
 class _DraftItem {
@@ -211,7 +210,7 @@ class _PhCreateTenderPageState extends ConsumerState<PhCreateTenderPage> {
                     horizontal: AppSpacing.md, vertical: 14),
                 child: Row(
                   children: [
-                    Icon(Icons.event_outlined, size: 18, color: tk.hint),
+                    AppIcon(AppIcons.calendar, size: 18, color: tk.hint),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
@@ -221,7 +220,7 @@ class _PhCreateTenderPageState extends ConsumerState<PhCreateTenderPage> {
                         style: context.text.bodyMedium,
                       ),
                     ),
-                    Icon(Icons.edit_outlined, size: 16, color: tk.hint),
+                    AppIcon(AppIcons.pencil, size: 16, color: tk.hint),
                   ],
                 ),
               ),
@@ -382,7 +381,7 @@ class _DraftItemCardState extends State<_DraftItemCard> {
           const SizedBox(height: AppSpacing.xs),
           TextButton.icon(
             onPressed: widget.onRemove,
-            icon: const Icon(Icons.delete_outline, size: 18),
+            icon: const AppIcon(AppIcons.trash, size: 18),
             label: const Text('حذف'),
             style: TextButton.styleFrom(foregroundColor: cs.error),
           ),
@@ -413,7 +412,7 @@ class _DashedAddButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add, size: 18, color: cs.primary),
+            AppIcon(AppIcons.plus, size: 18, color: cs.primary),
             const SizedBox(width: 6),
             Text(label,
                 style: context.text.bodyMedium?.copyWith(color: cs.primary)),
@@ -570,10 +569,10 @@ class _PickItemsSheetState extends ConsumerState<_PickItemsSheet> {
             child: _loading
                 ? const AppListSkeleton(variant: SkeletonVariant.row)
                 : _error != null
-                    ? ErrorState.of(_error!, onRetry: () => _search(''))
+                    ? UiError.of(_error!, onRetry: () => _search(''))
                     : _results.isEmpty
-                        ? const EmptyState(
-                            icon: Icons.medication_outlined,
+                        ? const UiEmpty(
+                            icon: AppIcons.pill,
                             message: 'لا دواء يطابق بحثك في الكتالوج')
                         : ListView.separated(
                             controller: controller,
@@ -727,7 +726,7 @@ class _CatalogRowState extends State<_CatalogRow> {
                       color: selected ? cs.primary : cs.outline, width: 1.5),
                 ),
                 child: selected
-                    ? Icon(Icons.check, size: 16, color: cs.onPrimary)
+                    ? AppIcon(AppIcons.check, size: 16, color: cs.onPrimary)
                     : null,
               ),
             ],

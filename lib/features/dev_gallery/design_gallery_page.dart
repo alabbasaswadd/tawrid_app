@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 
 // معرض نظام التصميم — مرجع حي لكل المكوّنات بترتيب البناء (ذرّات ← بطاقات).
@@ -109,6 +110,19 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
           Text('نص مساعد ١٢', style: context.text.bodySmall),
           Text('بيانات ثانوية ١١', style: context.text.labelSmall),
           Text('٣٢٤٬٠٠٠ ل.س — سعر وأرقام', style: context.priceBrandStyle),
+
+          _section(context, 'الأيقونات'),
+          Text(
+            'المجموعة كاملة بأسمائها — قبل إضافة أيقونة جديدة، ابحث هنا. '
+            'وأي ‎Icons.*‎ من Material في شاشةٍ جديدة خرقٌ للقاعدة.',
+            style: context.text.bodySmall?.copyWith(color: t.hint),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [for (final i in AppIcons.values) _iconChip(context, i)],
+          ),
 
           _section(context, 'الأزرار'),
           AppButton(label: 'أساسي', onPressed: () {}),
@@ -251,6 +265,19 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
             ],
           ),
 
+          _section(context, 'ترويسة قسم — رابط «عرض الكل»'),
+          AppSectionHeader(
+            title: 'أحدث العروض',
+            trailing: SeeAllLink(onTap: () {}),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppSectionHeader(
+            title: 'طلبياتي',
+            icon: AppIcons.clipboardList,
+            subtitle: 'آخر ثلاث طلبيات',
+            trailing: SeeAllLink(label: 'كل الطلبات', onTap: () {}),
+          ),
+
           _section(context, 'بطاقة العرض — الحالات'),
           for (final status in OfferCardStatus.values) ...[
             OfferCard(
@@ -313,12 +340,31 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
           ),
 
           _section(context, 'الحالات'),
+          const UiLoading(),
           UiEmpty(
+            icon: AppIcons.search,
             description: 'جرّب تعديل كلمات البحث أو إزالة بعض الفلاتر',
             actionLabel: 'مسح الفلاتر',
             onAction: () {},
           ),
-          UiError(onRetry: () {}),
+          const UiEmpty(message: 'لا طلبيات بعد'),
+          // الأحوال الثلاثة مجتمعةً: المستخدم يحتاج فعلاً مختلفاً في كل
+          // منها، فعرضها متجاورةً هنا هو ما يمنع توحيدها سهواً لاحقاً.
+          UiError.of(
+            const ApiException(
+              'تعذّر الوصول إلى الخادم',
+              kind: ApiErrorKind.network,
+            ),
+            onRetry: () {},
+          ),
+          UiError.of(
+            const ApiException(
+              'خطأ داخلي في الخادم',
+              kind: ApiErrorKind.server,
+            ),
+            onRetry: () {},
+          ),
+          const UiError(message: 'الكمية المطلوبة تتجاوز المتاح في المستودع'),
           const OfferCardSkeleton(),
 
           _section(context, 'بطاقة عرض المستودع'),
@@ -341,6 +387,91 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
             statusLabel: 'مفتوحة',
             offersCountLabel: '٤ عروض مستلمة',
             onCompare: () {},
+          ),
+
+          // بطاقة الحالة تجلس على خلفية الصفحة كما في الرئيسيتين: سطحها
+          // الأخضر هو ما يميّزها، فلا تُغلَّف ببطاقةٍ أخرى تحته.
+          _section(context, 'بطاقة الحالة — النبرات'),
+          const StatusHeroCard(
+            icon: AppIcons.warehouse,
+            title: 'مستودعك هادئ',
+            subtitle: '٣ عروض سارية في السوق الآن',
+            footnote: 'لا طلب ينتظر قرارك',
+            badge: 'مستقر',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          StatusHeroCard(
+            icon: AppIcons.truck,
+            title: 'طلبك ١٢٤٥ قيد التوصيل',
+            subtitle: 'اضغط لتتبّع مراحل التسليم',
+            footnote: 'في الطريق إليك',
+            badge: 'يتحرّك',
+            tone: StatusHeroTone.good,
+            onTap: () {},
+          ),
+          const SizedBox(height: AppSpacing.md),
+          StatusHeroCard(
+            icon: AppIcons.clipboardList,
+            title: 'ثلاث طلبيات قيد المتابعة',
+            subtitle: 'المستودعات تُجهّز ما طلبته',
+            footnote: 'تُحدَّث حالتها أوّلاً بأوّل',
+            badge: 'قيد التجهيز',
+            tone: StatusHeroTone.busy,
+            onTap: () {},
+          ),
+          const SizedBox(height: AppSpacing.md),
+          StatusHeroCard(
+            icon: AppIcons.clock,
+            title: 'عرضان يقاربان على الانتهاء',
+            subtitle: 'جدّد مدّتهما قبل أن تسقطا من السوق',
+            footnote: 'ثلاثة أيام أو أقل',
+            badge: 'يفوت وقته',
+            tone: StatusHeroTone.urgent,
+            onTap: () {},
+          ),
+
+          _section(context, 'بطاقة الحالة — تقدّم وزرّ إجراء'),
+          StatusHeroCard(
+            icon: AppIcons.package,
+            title: 'طلبك ١٢٤٥ قيد التجهيز',
+            subtitle: 'ثلاث مراحل من أصل أربع',
+            footnote: 'جاهز للشحن — يبقى التسليم',
+            badge: 'المرحلة ٣ / ٤',
+            tone: StatusHeroTone.good,
+            progress: 0.75,
+            actionIcon: AppIcons.eye,
+            onActionTap: () {},
+            onTap: () {},
+          ),
+
+          _section(context, 'شبكة بلاطات الأقسام'),
+          SectionGrid(
+            tiles: [
+              SectionTile(
+                icon: AppIcons.search,
+                label: 'بحث الأسعار',
+                subtitle: 'قارن أسعار المستودعات',
+                onTap: () {},
+              ),
+              SectionTile(
+                icon: AppIcons.warehouse,
+                label: 'كاتالوج المستودعات',
+                subtitle: 'ما تعرضه مستودعات منطقتك',
+                onTap: () {},
+              ),
+              SectionTile(
+                icon: AppIcons.tag,
+                label: 'العروض',
+                subtitle: 'العروض السارية والبونص',
+                onTap: () {},
+              ),
+              SectionTile(
+                icon: AppIcons.pill,
+                label: 'كتالوج الأدوية',
+                subtitle: 'المرجع الدوائي الكامل',
+                onTap: () {},
+              ),
+            ],
           ),
 
           _section(context, 'منتقي مناطق التغطية'),
@@ -402,6 +533,36 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
       ),
     );
   }
+
+  // بطاقة أيقونة في المعرض: الرسم فوق اسمه في الكود — فمن يبحث عن أيقونة
+  // يجد الاسم الذي يكتبه، لا صورةً عليه أن يخمّن تسميتها.
+  Widget _iconChip(BuildContext context, AppIcons icon) => SizedBox(
+    width: 76,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: context.tokens.brandSurface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+          ),
+          child: Center(
+            child: AppIcon(icon, size: 22, color: context.colors.primary),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          icon.name,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: context.text.labelSmall?.copyWith(color: context.tokens.hint),
+        ),
+      ],
+    ),
+  );
 
   Widget _section(BuildContext context, String title) => Padding(
     padding: const EdgeInsets.only(top: AppSpacing.x2l, bottom: AppSpacing.md),

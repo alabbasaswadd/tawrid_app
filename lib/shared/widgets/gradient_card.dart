@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 
 class GradientCard extends StatelessWidget {
@@ -45,7 +46,7 @@ class StatCard extends StatelessWidget {
 
   final String label;
   final String value;
-  final IconData icon;
+  final AppIcons icon;
   final Color color;
 
   @override
@@ -67,7 +68,7 @@ class StatCard extends StatelessWidget {
               color: color.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 20),
+            child: AppIcon(icon, color: color, size: 20),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(

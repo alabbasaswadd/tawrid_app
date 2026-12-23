@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 
 import 'app_icon.dart';
@@ -11,6 +12,7 @@ class CircleIconButton extends StatelessWidget {
     this.onTap,
     this.tooltip,
     this.bordered = false,
+    this.onBrand = false,
     this.size = 20,
     super.key,
   });
@@ -22,25 +24,36 @@ class CircleIconButton extends StatelessWidget {
   /// حدّ رمادي رفيع — يُستخدم حين يقع الزر على خلفية الصفحة لا على سطح.
   final bool bordered;
 
+  /// الزرّ على السطح الأخضر (الشريط العلوي للرئيسية): دائرةٌ شفّافة بحدٍّ
+  /// أبيض خافت وأيقونة بيضاء. يَجُبّ [bordered] حين يُرفَعان معاً.
+  final bool onBrand;
+
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final cs = context.colors;
+    final tk = context.tokens;
 
     final button = Material(
-      color: cs.surface,
-      shape: bordered
-          ? CircleBorder(side: BorderSide(color: cs.outline))
-          : const CircleBorder(),
+      color: onBrand ? tk.onHeaderFill : cs.surface,
+      shape: onBrand
+          ? CircleBorder(side: BorderSide(color: tk.onHeaderOutline))
+          : bordered
+              ? CircleBorder(side: BorderSide(color: cs.outline))
+              : const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 40,
-          height: 40,
+          width: AppSizes.iconButton,
+          height: AppSizes.iconButton,
           child: Center(
-            child: AppIcon(icon, size: size, color: cs.onSurface),
+            child: AppIcon(
+              icon,
+              size: size,
+              color: onBrand ? tk.onHeader : cs.onSurface,
+            ),
           ),
         ),
       ),

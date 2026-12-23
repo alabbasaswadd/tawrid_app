@@ -10,7 +10,6 @@ import 'package:tawrid_app/models/notification_models.dart';
 import 'package:tawrid_app/repositories/notification_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // صندوق الإشعارات — شاشة واحدة للجهتين، يفرّق بينهما `isWarehouse` فقط
 // (يحدّد بادئة المسار، ومعها يختار الـinterceptor التوكن الصحيح).
@@ -139,16 +138,16 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('الإشعارات'),
+      appBar: InnerTopBar(
+        title: 'الإشعارات',
         actions: [
           IconButton(
-            icon: const Icon(Icons.done_all),
+            icon: const AppIcon(AppIcons.checkCheck, size: 20),
             tooltip: 'تعليم الكل كمقروء',
             onPressed: _loading || _busy ? null : _markAllRead,
           ),
           IconButton(
-            icon: const Icon(Icons.tune),
+            icon: const AppIcon(AppIcons.sliders, size: 20),
             tooltip: 'إعدادات الإشعارات',
             onPressed: () => context.push(
               widget.isWarehouse
@@ -164,7 +163,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton(variant: SkeletonVariant.row);
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final items = _items ?? const <AppNotification>[];
 
@@ -206,8 +205,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               ? ListView(
                   children: [
                     const SizedBox(height: AppSpacing.x3l),
-                    EmptyState(
-                      icon: Icons.notifications_none,
+                    UiEmpty(
+                      icon: AppIcons.bell,
                       message: _unreadOnly
                           ? 'لا إشعارات غير مقروءة'
                           : 'لا إشعارات بعد — ستصلك هنا تحديثات الطلبيات '

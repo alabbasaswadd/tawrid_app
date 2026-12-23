@@ -57,6 +57,7 @@ import 'package:tawrid_app/features/wh_announcements/wh_announcements_page.dart'
 import 'package:tawrid_app/features/wh_tenders/wh_submit_tender_offer_page.dart';
 import 'package:tawrid_app/features/wh_tenders/wh_tenders_page.dart';
 import 'package:tawrid_app/features/wh_users/wh_users_page.dart';
+import 'package:tawrid_app/shared/ui/ui.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -661,7 +662,7 @@ class _PlaceholderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: InnerTopBar(title: title),
     body: Center(child: Text('$title — قريباً')),
   );
 }

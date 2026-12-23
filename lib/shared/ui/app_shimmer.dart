@@ -9,7 +9,7 @@ import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 // AppRadius.lg، الحدّ، الظل، الحشوة) ليبدو الانتقال من الهيكل إلى
 // المحتوى سلساً دون «قفزة».
 //
-// الاستعمال في الشاشات (بديل LoadingState):
+// الاستعمال في الشاشات (بديل UiLoading):
 //   if (_loading) return const AppListSkeleton();              // قوائم بطاقات
 //   if (_loading) return const AppListSkeleton(variant: SkeletonVariant.row); // قوائم صفوف
 //   if (_loading) return const AppDetailSkeleton();            // تفاصيل/نماذج/ملف
@@ -104,7 +104,7 @@ enum SkeletonVariant { card, row }
 
 // ===== قائمة هياكل =====
 
-// بديل LoadingState في شاشات القوائم: ListView من بطاقات/صفوف هيكلية.
+// بديل UiLoading في شاشات القوائم: ListView من بطاقات/صفوف هيكلية.
 class AppListSkeleton extends StatelessWidget {
   const AppListSkeleton({
     this.variant = SkeletonVariant.card,
@@ -214,7 +214,7 @@ class _SkeletonRow extends StatelessWidget {
 
 // ===== هيكل تفاصيل/نموذج =====
 
-// بديل LoadingState في شاشات التفاصيل والنماذج والملفات: رأس كبير +
+// بديل UiLoading في شاشات التفاصيل والنماذج والملفات: رأس كبير +
 // بنود + شريط إجمالي + زر. قابل للتمرير حتى لا يفيض على الشاشات القصيرة.
 class AppDetailSkeleton extends StatelessWidget {
   const AppDetailSkeleton({this.padding, super.key});

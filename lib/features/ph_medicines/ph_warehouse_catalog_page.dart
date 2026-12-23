@@ -16,7 +16,6 @@ import 'package:tawrid_app/repositories/medicine_search_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/widgets/quantity_dialog.dart';
 
@@ -280,10 +279,10 @@ class _PhWarehouseCatalogPageState
             ? (_warehouseName ?? 'كتالوج المستودع')
             : 'كاتالوج المستودعات',
         subtitle: _scopedToWarehouse ? 'كتالوج المستودع' : null,
-        trailing: CartButton(
+        actions: [CartButton(
           count: cartCount,
           onTap: () => context.push(TRoutes.phCart),
-        ),
+        )],
       ),
       body: Column(
         children: [
@@ -383,13 +382,14 @@ class _PhWarehouseCatalogPageState
       return const AppListSkeleton(variant: SkeletonVariant.row);
     }
     if (_error != null) {
-      return ErrorState.of(
+      return UiError.of(
         _error!,
         onRetry: () => _runSearch(reset: true),
       );
     }
     if (_results.isEmpty) {
       return UiEmpty(
+        icon: AppIcons.search,
         message: 'لا أدوية متاحة',
         description:
             'لا مستودع في منطقتك سعّر هذا الدواء بعد — '
@@ -618,7 +618,7 @@ class _WhCatalogCard extends StatelessWidget {
                 Expanded(
                   child: AppButton(
                     label: 'قارن الأسعار',
-                    icon: Icons.compare_arrows,
+                    icon: AppIcons.arrowLeftRight,
                     fullWidth: true,
                     compact: true,
                     variant: AppButtonVariant.text,
@@ -629,7 +629,7 @@ class _WhCatalogCard extends StatelessWidget {
               Expanded(
                 child: AppButton(
                   label: adding ? 'تُضاف…' : 'أضف للسلة',
-                  icon: Icons.add_shopping_cart,
+                  icon: AppIcons.shoppingCart,
                   fullWidth: true,
                   compact: true,
                   onPressed: adding ? null : onAdd,
@@ -1010,14 +1010,14 @@ class PickerRow extends StatelessWidget {
               if (picked)
                 IconButton(
                   onPressed: onClear,
-                  icon: const Icon(Icons.close, size: 16),
+                  icon: const AppIcon(AppIcons.x, size: 16),
                   visualDensity: VisualDensity.compact,
                   tooltip: 'إلغاء التحديد',
                 )
               else
                 // الصفّ يفتح ورقةً منبثقة لا قائمةً تنطوي تحته،
                 // فالأيقونة تقول «اختر» لا «افتح لأسفل».
-                Icon(Icons.unfold_more, size: 18, color: tk.hint),
+                AppIcon(AppIcons.chevronDown, size: 18, color: tk.hint),
             ],
           ),
         ),

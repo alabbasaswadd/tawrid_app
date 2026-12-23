@@ -8,7 +8,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/warehouse_models.dart';
 import 'package:tawrid_app/repositories/warehouse_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // كاتالوج المستودعات — المستودعات التي تخدم منطقتك، بطاقةً لكلٍّ منها.
 //
@@ -95,14 +94,14 @@ class _PhWarehousesPageState extends ConsumerState<PhWarehousesPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     if (_warehouses.isEmpty) {
       return ListView(
         children: const [
           SizedBox(height: AppSpacing.x3l),
-          EmptyState(
-            icon: Icons.warehouse_outlined,
+          UiEmpty(
+            icon: AppIcons.warehouse,
             message:
                 'لا مستودعات تخدم مدينتك حالياً — تواصل مع الدعم لإضافة '
                 'مستودعات لمنطقتك',
@@ -154,8 +153,8 @@ class _PhWarehousesPageState extends ConsumerState<PhWarehousesPage> {
               ? ListView(
                   children: const [
                     SizedBox(height: AppSpacing.x2l),
-                    EmptyState(
-                      icon: Icons.search_off,
+                    UiEmpty(
+                      icon: AppIcons.search,
                       message: 'لا مستودع يطابق بحثك',
                     ),
                   ],
@@ -301,7 +300,7 @@ class _WarehouseCard extends StatelessWidget {
               Expanded(
                 child: AppButton(
                   label: 'تصفّح الكتالوج',
-                  icon: Icons.inventory_2_outlined,
+                  icon: AppIcons.package,
                   compact: true,
                   onPressed: onTap,
                 ),
@@ -309,7 +308,7 @@ class _WarehouseCard extends StatelessWidget {
               const SizedBox(width: AppSpacing.md),
               AppButton(
                 label: 'الملف',
-                icon: Icons.info_outline,
+                icon: AppIcons.info,
                 fullWidth: false,
                 compact: true,
                 variant: AppButtonVariant.tonal,

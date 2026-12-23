@@ -16,7 +16,6 @@ import 'package:tawrid_app/repositories/supply_order_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
@@ -200,8 +199,8 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('تفاصيل الطلب'),
+      appBar: InnerTopBar(
+        title: 'تفاصيل الطلب',
         actions: [
           if (_sharing)
             const Padding(
@@ -233,7 +232,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final order = _order!;
     final tk = context.tokens;
@@ -372,7 +371,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
               const SizedBox(height: AppSpacing.sm),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.chat_outlined),
+                leading: const AppIcon(AppIcons.messageSquare),
                 title: const Text('تواصل مع المستودع'),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -383,7 +382,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.edit_outlined),
+                  leading: const AppIcon(AppIcons.pencil),
                   title: const Text('تعديل الطلبية'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -395,7 +394,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.cancel_outlined, color: cs.error),
+                  leading: AppIcon(AppIcons.x, color: cs.error),
                   title: Text('إلغاء الطلبية',
                       style: TextStyle(color: cs.error)),
                   onTap: () {
@@ -408,7 +407,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
                 const Divider(height: 1),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.receipt_outlined),
+                  leading: const AppIcon(AppIcons.fileText),
                   title: Text(order.invoiceCreated
                       ? 'الفاتورة مُولَّدة'
                       : 'فاتورة الشراء'),
@@ -443,7 +442,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
             AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.md),
         child: AppButton(
           label: 'خيارات إضافية',
-          icon: Icons.tune_outlined,
+          icon: AppIcons.sliders,
           loading: _busy,
           onPressed: _busy ? null : _showActionsSheet,
         ),
@@ -517,7 +516,7 @@ class _Journey extends StatelessWidget {
     if (order.status == SupplyOrderStatus.cancelled) {
       return Row(
         children: [
-          Icon(Icons.cancel_outlined, color: cs.error, size: 20),
+          AppIcon(AppIcons.x, color: cs.error, size: 20),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text('أُلغيت هذه الطلبية ولم تكتمل.',
@@ -567,10 +566,10 @@ class _Journey extends StatelessWidget {
                           ),
                           child: Center(
                             child: i <= currentIndex
-                                ? Icon(
+                                ? AppIcon(
                                     i == currentIndex
-                                        ? Icons.local_shipping_outlined
-                                        : Icons.check,
+                                        ? AppIcons.truck
+                                        : AppIcons.check,
                                     size: 14,
                                     color: cs.onPrimary,
                                   )
@@ -617,7 +616,7 @@ class _Journey extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.schedule, size: 16, color: cs.primary),
+            AppIcon(AppIcons.clock, size: 16, color: cs.primary),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
               child: Column(

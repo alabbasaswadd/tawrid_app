@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 
 import 'app_drawer.dart';
 import 'app_icon.dart';
+import 'circle_icon_button.dart';
 
-// الشريط العلوي الترحيبي (Figma: شريط علوي/ترحيب) — تحية + اسم الجهة في
-// بداية القراءة، وزر إشعارات دائري في الطرف المقابل مع نقطة غير المقروء.
+// الشريط العلوي الترحيبي — تحية + اسم الجهة في بداية القراءة، وأزرار
+// دائرية في الطرف المقابل (سلّة ثم إشعارات مع نقطة غير المقروء).
+//
+// سطحُه أخضر يمتدّ خلف شريط حالة النظام: مرساةٌ بصرية تقول «هنا تبدأ
+// الصفحة» قبل أن يُقرأ فيها حرف، وتجعل هوية العلامة حاضرةً في الشاشة
+// التي تُفتح أولاً. ما دونه فاتحٌ كله، فالتباين وحده يرسم الحدّ بلا خطّ.
 class WelcomeTopBar extends StatelessWidget implements PreferredSizeWidget {
   const WelcomeTopBar({
     required this.greeting,
@@ -49,104 +55,116 @@ class WelcomeTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.colors;
     final t = context.tokens;
-    return SafeArea(
-      bottom: false,
-      // سقفٌ للتكبير: فوق ١٫٦ لا يتّسع السطر الواحد للاسم مهما فعلنا،
-      // والشريط عنصر هيكلٍ ثابت الارتفاع لا نصّ مقروء طويلاً.
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.6,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.page,
-            vertical: _verticalPadding,
-          ),
-          child: Row(
-            children: [
-            if (AppDrawerScope.isAvailable(context)) ...[
-              const DrawerMenuButton(),
-              const SizedBox(width: AppSpacing.md),
-            ],
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // خطّ الدفاع الثاني: إن لم يتّسع السطران معاً — لأن مقياس
-                    // الخط في شجرة الودجت يخالف مقياس المنصّة — تُسقَط التحية
-                    // ويبقى الاسم. سطرٌ ناقص أهون من شريط أحمر مشطوب.
-                    final scaler = MediaQuery.textScalerOf(context);
-                    final fits =
-                        scaler.scale(_contentHeight) <= constraints.maxHeight;
 
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (fits)
-                          Text(
-                            greeting,
-                            style: context.text.bodySmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        // اسم صيدلية طويل يلتفّ سطرين فيفيض الشريط ارتفاعاً.
-                        Text(
-                          name,
-                          style: context.text.titleLarge,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    );
-                  },
-                ),
+    // الشريط أبيضُ المحتوى على أخضر داكن في الوضعين، فأيقونات نظام التشغيل
+    // تُقلب فاتحةً دائماً — لا تتبع سطوع الثيم كبقية الشاشة.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Material(
+        // اللون على Material لا على Container: يمتدّ خلف حشوة SafeArea
+        // فيبتلع شريط الحالة بدل أن يقف تحته بشريطٍ شاحب.
+        color: t.headerSurface,
+        child: SafeArea(
+          bottom: false,
+          // سقفٌ للتكبير: فوق ١٫٦ لا يتّسع السطر الواحد للاسم مهما فعلنا،
+          // والشريط عنصر هيكلٍ ثابت الارتفاع لا نصّ مقروء طويلاً.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.6,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.page,
+                vertical: _verticalPadding,
               ),
-              for (final action in actions) ...[
-                action,
-                const SizedBox(width: AppSpacing.sm),
-              ],
-              Stack(
+              child: Row(
                 children: [
-                  Material(
-                    color: cs.surface,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onNotificationsTap,
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Center(
-                          child: AppIcon(
-                            AppIcons.bell,
-                            size: 20,
-                            color: cs.onSurface,
-                          ),
-                        ),
-                      ),
+                  if (AppDrawerScope.isAvailable(context)) ...[
+                    const DrawerMenuButton(onBrand: true),
+                    const SizedBox(width: AppSpacing.md),
+                  ],
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        // خطّ الدفاع الثاني: إن لم يتّسع السطران معاً — لأن
+                        // مقياس الخط في شجرة الودجت يخالف مقياس المنصّة —
+                        // تُسقَط التحية ويبقى الاسم. سطرٌ ناقص أهون من شريط
+                        // أحمر مشطوب.
+                        final scaler = MediaQuery.textScalerOf(context);
+                        final fits =
+                            scaler.scale(_contentHeight) <=
+                            constraints.maxHeight;
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (fits)
+                              Text(
+                                greeting,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: t.onHeaderMuted,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            // اسم صيدلية طويل يلتفّ سطرين فيفيض الشريط.
+                            Text(
+                              name,
+                              style: context.text.titleLarge?.copyWith(
+                                color: t.onHeader,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
-                  if (hasUnread)
-                    PositionedDirectional(
-                      end: 2,
-                      top: 2,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: t.danger,
-                          shape: BoxShape.circle,
-                        ),
+                  for (final action in actions) ...[
+                    action,
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
+                  Stack(
+                    children: [
+                      CircleIconButton(
+                        icon: AppIcons.bell,
+                        onBrand: true,
+                        onTap: onNotificationsTap,
                       ),
-                    ),
+                      if (hasUnread)
+                        PositionedDirectional(
+                          end: 2,
+                          top: 2,
+                          child: Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: t.danger,
+                              shape: BoxShape.circle,
+                              // حلقةٌ بلون الشريط تفصل النقطة عن حدّ الزرّ
+                              // الأبيض الخافت، وإلا التبس الاثنان.
+                              border: Border.all(
+                                color: t.headerSurface,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (trailingAction != null) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    trailingAction!,
+                  ],
                 ],
               ),
-              if (trailingAction != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                trailingAction!,
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -163,8 +181,9 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.onBack,
     this.leading,
     this.onTitleTap,
-    this.trailing,
+    this.actions = const [],
     this.showBack = true,
+    this.onDark = false,
     super.key,
   });
 
@@ -187,13 +206,24 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// ملفه مثلاً. يُغفَل حين يكون null فيبقى العنوان نصّاً.
   final VoidCallback? onTitleTap;
 
-  // عنصر اختياري مكان الموازن (مثل زر إجراء).
-  final Widget? trailing;
+  /// إجراءات في نهاية القراءة — صفر أو واحد أو اثنان. قائمةٌ لا عنصراً
+  /// مفرداً: شاشاتٌ تحمل زرَّين (ترتيب وتحديث)، وصفُّها يدوياً في عنصرٍ
+  /// واحد كان يعني فجوةً مختلفة في كل شاشة.
+  ///
+  /// وما فوق اثنين يُجمَع في ورقةٍ سفلية: شريطٌ بثلاثة أزرار يزاحم العنوان
+  /// ويصير حقلَ ألغامٍ على إبهامٍ واحد.
+  final List<Widget> actions;
 
   // يُخفي زرّ الرجوع — لشاشةٍ لا مخرج منها إلا بإتمامها (إعادة تعيين كلمة
   // المرور الإجبارية). زرٌّ معطَّل يبقى دائرةً فارغة تُقرأ عطلاً، وإخفاؤه
   // أصدق — ويبدأ العنوان عندها من هامش الصفحة مباشرةً.
   final bool showBack;
+
+  /// الشريط فوق سطحٍ داكن مملوء — معاينة الكاميرا في ماسح الباركود. نصُّه
+  /// أبيض وزرُّه دائرةٌ شفّافة بحدٍّ خافت، على نمط [CircleIconButton.onBrand].
+  /// بلا هذا كان الماسح يحتفظ بشريط Material خام لأن الأبيض على الأبيض
+  /// لا يُرى — فتبقى شاشةٌ واحدة خارج النظام بسببها.
+  final bool onDark;
 
   // ٦٠ تكفي سطرَ عنوانٍ وحده: حشوٌ رأسيّ ٢٠ يترك ٤٠ للمحتوى، والعنوان
   // ٢٦. ومع سطرٍ فرعي (١٨) يصير المطلوب ٤٤ فيفيض الشريط بشريطٍ مشطوب —
@@ -210,6 +240,8 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final cs = context.colors;
+    final tk = context.tokens;
+    final fg = onDark ? tk.onHeader : cs.onSurface;
     return SafeArea(
       bottom: false,
       child: Padding(
@@ -226,8 +258,12 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
               const SizedBox(width: AppSpacing.md),
             ] else if (showBack) ...[
               Material(
-                color: cs.surface,
-                shape: CircleBorder(side: BorderSide(color: cs.outline)),
+                color: onDark ? tk.onHeaderFill : cs.surface,
+                shape: CircleBorder(
+                  side: BorderSide(
+                    color: onDark ? tk.onHeaderOutline : cs.outline,
+                  ),
+                ),
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: onBack ?? () => _back(context),
@@ -238,7 +274,7 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
                       child: AppIcon(
                         AppIcons.chevronBackRtl,
                         size: 20,
-                        color: cs.onSurface,
+                        color: fg,
                       ),
                     ),
                   ),
@@ -255,7 +291,7 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
                   children: [
                     Text(
                       title,
-                      style: context.text.titleMedium,
+                      style: context.text.titleMedium?.copyWith(color: fg),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -263,7 +299,7 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
                       Text(
                         subtitle!,
                         style: context.text.labelSmall?.copyWith(
-                          color: context.tokens.hint,
+                          color: onDark ? tk.onHeaderMuted : tk.hint,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -274,14 +310,14 @@ class InnerTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             // لا موازن: الخانة تظهر حين تحمل عنصراً فقط، وتتّسع لنصٍّ
             // («التعليقات») بدل أن تقصّه.
-            if (trailing != null) ...[
+            for (final action in actions) ...[
               const SizedBox(width: AppSpacing.sm),
               ConstrainedBox(
                 constraints: const BoxConstraints(
                   minWidth: AppSizes.iconButton,
                   minHeight: AppSizes.iconButton,
                 ),
-                child: Center(widthFactor: 1, child: trailing),
+                child: Center(widthFactor: 1, child: action),
               ),
             ],
           ],

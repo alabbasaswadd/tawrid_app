@@ -16,7 +16,6 @@ import 'package:tawrid_app/repositories/warehouse_service_area_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // استيراد المخزون بالوكيل — نسخة الموبايل.
 //
@@ -646,7 +645,7 @@ class _WhImportInventoryPageState extends ConsumerState<WhImportInventoryPage> {
 
   Widget _buildBody() {
     if (_error != null) {
-      return ErrorState.of(_error!, onRetry: _reset);
+      return UiError.of(_error!, onRetry: _reset);
     }
     if (_report != null) {
       return _ReportView(report: _report!, result: _offersResult);
@@ -677,14 +676,14 @@ class _WhImportInventoryPageState extends ConsumerState<WhImportInventoryPage> {
     }
     if (job.status == ImportStatus.failed) {
       return UiEmpty(
-        appIcon: AppIcons.alertTriangle,
+        icon: AppIcons.alertTriangle,
         message: job.failureMessage ?? 'تعذّر تحليل الملف',
         description: 'جرّب ملفاً آخر أو تحقّق من تنسيق الأعمدة.',
       );
     }
     if (job.rows.isEmpty) {
       return const UiEmpty(
-        appIcon: AppIcons.fileText,
+        icon: AppIcons.fileText,
         message: 'لم يستخرج الذكاء الاصطناعي أي صنف من هذا الملف',
       );
     }
@@ -1008,7 +1007,7 @@ class _OffersStep extends StatelessWidget {
 
     if (groups.isEmpty) {
       return const UiEmpty(
-        appIcon: AppIcons.tag,
+        icon: AppIcons.tag,
         message: 'لا عروض في هذا الملف',
         description:
             'لم يجد الذكاء الاصطناعي خصماً ولا بونصاً مع أصنافه — '
@@ -2198,7 +2197,7 @@ class _ReviewView extends StatelessWidget {
 
     if (job.rows.isEmpty) {
       return const UiEmpty(
-        appIcon: AppIcons.fileText,
+        icon: AppIcons.fileText,
         message: 'لم يستخرج الذكاء الاصطناعي أي صنف من هذا الملف',
       );
     }
@@ -2209,7 +2208,7 @@ class _ReviewView extends StatelessWidget {
 
     if (rows.isEmpty) {
       return UiEmpty(
-        appIcon: AppIcons.check,
+        icon: AppIcons.check,
         message: 'لا جديد في هذا الملف',
         description:
             'كل أصنافه موجودة في أدويتك بالسعر والبونص '

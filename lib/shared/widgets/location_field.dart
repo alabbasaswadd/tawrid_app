@@ -3,7 +3,6 @@ import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/location/location_service.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// حقل التقاط الموقع عند إنشاء الحساب — للصيدلية والمستودع معاً.
 ///
@@ -100,8 +99,8 @@ class _LocationFieldState extends State<LocationField> {
                     width: 20, height: 20,
                     child: CircularProgressIndicator(strokeWidth: 2))
               else
-                Icon(
-                  captured ? Icons.check_circle : Icons.my_location,
+                AppIcon(
+                  captured ? AppIcons.check : AppIcons.mapPin,
                   size: 20,
                   color: captured ? tk.success : cs.primary,
                 ),

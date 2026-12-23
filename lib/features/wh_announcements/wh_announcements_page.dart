@@ -7,7 +7,6 @@ import 'package:tawrid_app/models/announcement_models.dart';
 import 'package:tawrid_app/repositories/announcement_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 class WhAnnouncementsPage extends ConsumerStatefulWidget {
   const WhAnnouncementsPage({super.key});
@@ -75,12 +74,12 @@ class _WhAnnouncementsPageState extends ConsumerState<WhAnnouncementsPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton(variant: SkeletonVariant.row);
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final items = _items ?? [];
     if (items.isEmpty) {
       return const UiEmpty(
-        appIcon: AppIcons.tag,
+        icon: AppIcons.tag,
         message: 'لا إعلانات بعد\nأنشئ أوّل إعلان خصم لصيدلياتك',
       );
     }

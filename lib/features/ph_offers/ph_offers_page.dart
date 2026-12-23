@@ -12,7 +12,6 @@ import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/offer_summary_card.dart';
 
 // الشرائح السريعة (Figma: فلاتر سريعة). ثلاث منها تنعكس على الخادم،
@@ -224,7 +223,7 @@ class _PhOffersPageState extends ConsumerState<PhOffersPage> {
               ListTile(
                 title: Text(s.label),
                 trailing: _filters.sort == s
-                    ? Icon(Icons.check, color: context.colors.primary)
+                    ? AppIcon(AppIcons.check, color: context.colors.primary)
                     : null,
                 onTap: () => Navigator.pop(ctx, s),
               ),
@@ -374,14 +373,14 @@ class _PhOffersPageState extends ConsumerState<PhOffersPage> {
 
   Widget _buildList(List<SalesOfferSummary> offers) {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     if (offers.isEmpty) {
       return ListView(
         children: [
           const SizedBox(height: AppSpacing.x3l),
-          EmptyState(
-            icon: Icons.sell_outlined,
+          UiEmpty(
+            icon: AppIcons.tag,
             message: _search.isNotEmpty || _filters.activeCount > 0
                 ? 'لا عرض يطابق بحثك — جرّب توسيع الفلاتر'
                 : 'لا عروض تغطّي منطقتك حالياً',

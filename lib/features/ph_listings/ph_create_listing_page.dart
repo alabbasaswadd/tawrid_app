@@ -17,7 +17,6 @@ import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'widgets/ph_listing_card.dart';
 
 // إنشاء إعلان جديد «صيدلي إلى صيدلي» — ومعه «إعلاناتي» أسفل النموذج.
@@ -454,7 +453,7 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
       );
     }
     if (_mineError != null) {
-      return ErrorState.of(_mineError!, onRetry: _loadMine);
+      return UiError.of(_mineError!, onRetry: _loadMine);
     }
 
     final all = _mine ?? const <PhListingSummary>[];
@@ -750,10 +749,10 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
               child: _loading
                   ? const AppListSkeleton(variant: SkeletonVariant.row)
                   : _error != null
-                      ? ErrorState.of(_error!, onRetry: _run)
+                      ? UiError.of(_error!, onRetry: _run)
                       : _results.isEmpty
                           ? const UiEmpty(
-                              appIcon: AppIcons.pill,
+                              icon: AppIcons.pill,
                               message: 'لا دواء يطابق بحثك',
                               description: 'جرّب اسماً آخر، أو أغلق هذه '
                                   'النافذة وأدخل الاسم يدوياً.',

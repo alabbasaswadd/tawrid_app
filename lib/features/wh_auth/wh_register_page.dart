@@ -11,7 +11,6 @@ import 'package:tawrid_app/core/session/session_state.dart';
 import 'package:tawrid_app/core/session/warehouse_session.dart';
 import 'package:tawrid_app/repositories/geo_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/governorate_city_selector.dart';
 
 // تسجيل مستودع جديد — مرحلتان بالحقول التي يطلبها الباك إند:

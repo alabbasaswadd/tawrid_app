@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/app/theme/tokens.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 class SegmentItem {
   const SegmentItem({required this.label, this.icon});
   final String label;
-  final IconData? icon;
+  final AppIcons? icon;
 }
 
 // مفتاح تبديل مقطعي موحّد — المقطع المحدّد بخلفية أساسية ونص onPrimary،
@@ -59,8 +60,8 @@ class AppSegmentedToggle extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (item.icon != null) ...[
-              Icon(
-                item.icon,
+              AppIcon(
+                item.icon!,
                 size: 18,
                 color: active ? cs.onPrimary : cs.onSurfaceVariant,
               ),

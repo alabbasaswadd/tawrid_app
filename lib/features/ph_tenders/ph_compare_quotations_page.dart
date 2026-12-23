@@ -11,7 +11,6 @@ import 'package:tawrid_app/repositories/tender_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 import 'ph_tenders_page.dart' show tenderTone;
 
@@ -235,7 +234,7 @@ class _PhCompareQuotationsPageState
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final t = _request!;
     final tk = context.tokens;
@@ -283,20 +282,20 @@ class _PhCompareQuotationsPageState
         const SizedBox(height: AppSpacing.md),
         if (t.status == TenderStatus.draft)
           _Notice(
-            icon: Icons.edit_note,
+            icon: AppIcons.pencil,
             text: 'هذه مسودة لم تُنشر — لا يراها أي مستودع ولن تصلك عروض '
                 'أسعار حتى تنشرها.',
           )
         else if (!t.offersVisible)
           _Notice(
-            icon: Icons.lock_clock,
+            icon: AppIcons.clock,
             text: 'الاختيار متاح بعد انتهاء مهلة الطلب فقط. وعند الاعتماد: '
                 'يُقبل العرض الفائز، تُرفض بقية العروض، وتُنشأ طلبية توريد '
                 'تلقائياً بحالة «بانتظار التأكيد».',
           )
         else if (canAward)
           _Notice(
-            icon: Icons.gavel_outlined,
+            icon: AppIcons.badgeCheck,
             text: 'عند اعتماد عرض: تُرفض بقية العروض وتُنشأ طلبية توريد '
                 'تلقائياً بحالة «بانتظار التأكيد».',
           ),
@@ -319,7 +318,7 @@ class _PhCompareQuotationsPageState
           AppCard(
             child: Row(
               children: [
-                Icon(Icons.hourglass_empty, size: 18, color: tk.hint),
+                AppIcon(AppIcons.clock, size: 18, color: tk.hint),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
@@ -334,8 +333,8 @@ class _PhCompareQuotationsPageState
             ),
           )
         else if (quotes.isEmpty)
-          const EmptyState(
-            icon: Icons.inbox_outlined,
+          const UiEmpty(
+            icon: AppIcons.inbox,
             message: 'انتهت المهلة دون أن يصل أي عرض سعر على هذا الطلب',
           )
         else
@@ -507,7 +506,7 @@ class _QuoteCard extends StatelessWidget {
 // لوحة تنبيه ذهبية — قواعد الاختيار والترسية مكتوبة لا مُفترَضة.
 class _Notice extends StatelessWidget {
   const _Notice({required this.icon, required this.text});
-  final IconData icon;
+  final AppIcons icon;
   final String text;
 
   @override
@@ -523,7 +522,7 @@ class _Notice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: tk.goldStrong),
+          AppIcon(icon, size: 18, color: tk.goldStrong),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(text,

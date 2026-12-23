@@ -9,7 +9,6 @@ import 'package:tawrid_app/models/ph_listing_models.dart';
 import 'package:tawrid_app/repositories/ph_listing_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // تفاصيل الإعلان + نقاشه العلني.
 //
@@ -164,7 +163,7 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final l = _listing!;
     final isOwner = _isOwner(l);

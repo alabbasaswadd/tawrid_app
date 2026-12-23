@@ -6,6 +6,7 @@ import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/repositories/warehouse_service_area_repository.dart';
 import 'package:tawrid_app/shared/ui/app_shimmer.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // مُنتقي مناطق مستهدفة متعددة لعرض البيع — يعرض المناطق المختارة كرقاقات
 // مقروءة، ويفتح ورقة اختيار تعرض **مناطق خدمة المستودع فقط** (لا كل سوريا)
@@ -53,7 +54,7 @@ class MultiRegionPicker extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.add_location_alt_outlined,
+                  const AppIcon(AppIcons.mapPin,
                       color: TawridColors.warehouse, size: 20),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
@@ -61,7 +62,7 @@ class MultiRegionPicker extends StatelessWidget {
                         style: GoogleFonts.cairo(
                             fontSize: 13, color: TawridColors.warehouse)),
                   ),
-                  const Icon(Icons.chevron_left, color: TawridColors.warehouse),
+                  const AppIcon(AppIcons.chevronForwardRtl, color: TawridColors.warehouse),
                 ],
               ),
             ),
@@ -74,7 +75,7 @@ class MultiRegionPicker extends StatelessWidget {
               for (var i = 0; i < regions.length; i++)
                 Chip(
                   label: Text(regions[i].label, style: GoogleFonts.cairo(fontSize: 12.5)),
-                  avatar: const Icon(Icons.location_on,
+                  avatar: const AppIcon(AppIcons.mapPin,
                       size: 16, color: TawridColors.warehouse),
                   onDeleted: () {
                     final next = [...regions]..removeAt(i);
@@ -89,7 +90,7 @@ class MultiRegionPicker extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           TextButton.icon(
             onPressed: () => _openSheet(context),
-            icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+            icon: const AppIcon(AppIcons.pencil, size: 18),
             label: Text('تعديل المناطق (${regions.length})',
                 style: GoogleFonts.cairo(fontSize: 12.5)),
             style: TextButton.styleFrom(
@@ -203,7 +204,7 @@ class _SelectRegionsSheetState extends ConsumerState<_SelectRegionsSheet> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.map_outlined, size: 42, color: TawridColors.hint),
+                            const AppIcon(AppIcons.mapPin, size: 42, color: TawridColors.hint),
                             const SizedBox(height: AppSpacing.sm),
                             Text('لم تُحدَّد مناطق خدمة لمستودعك بعد',
                                 textAlign: TextAlign.center,
@@ -239,7 +240,7 @@ class _SelectRegionsSheetState extends ConsumerState<_SelectRegionsSheet> {
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.location_city_outlined,
+                                const AppIcon(AppIcons.building,
                                     size: 18, color: TawridColors.warehouse),
                                 const SizedBox(width: 6),
                                 Expanded(

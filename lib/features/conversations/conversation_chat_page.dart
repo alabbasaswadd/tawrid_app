@@ -15,7 +15,6 @@ import 'package:tawrid_app/models/conversation_models.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 class ConversationChatPage extends ConsumerStatefulWidget {
   const ConversationChatPage({
@@ -606,13 +605,13 @@ class _ConversationChatPageState extends ConsumerState<ConversationChatPage> {
     if (_loading) {
       return const AppListSkeleton(variant: SkeletonVariant.row, count: 5);
     }
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final msgs = _messages ?? [];
     if (msgs.isEmpty) {
-      return const EmptyState(
+      return const UiEmpty(
         message: 'لا توجد رسائل بعد\nابدأ المحادثة الآن',
-        icon: Icons.chat_bubble_outline,
+        icon: AppIcons.messageSquare,
       );
     }
 
@@ -1154,7 +1153,7 @@ class _SwipeToReply extends StatelessWidget {
         padding: const EdgeInsetsDirectional.only(start: AppSpacing.md),
         child: Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Icon(Icons.reply, size: 18, color: cs.primary),
+          child: AppIcon(AppIcons.replyRtl, size: 18, color: cs.primary),
         ),
       ),
       child: child,

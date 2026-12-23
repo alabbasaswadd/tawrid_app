@@ -8,7 +8,6 @@ import 'package:tawrid_app/core/session/session_state.dart';
 import 'package:tawrid_app/core/session/warehouse_session.dart';
 import 'package:tawrid_app/repositories/auth_password_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// إعادة تعيين إجبارية لكلمة المرور.
 ///
@@ -117,7 +116,7 @@ class _ForcePasswordChangePageState
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.lock_outline, size: 20, color: tk.warning),
+                  AppIcon(AppIcons.lock, size: 20, color: tk.warning),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Text(

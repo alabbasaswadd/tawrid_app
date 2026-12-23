@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/repositories/notification_repository.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // زر الجرس في الشريط العلوي مع شارة غير المقروء. العدّاد يُقرأ من مزوّد
 // مستقلّ تُبطله شاشة الإشعارات بعد القراءة، فلا حاجة لتمرير العدد يدوياً.
@@ -28,7 +29,7 @@ class NotificationBellButton extends ConsumerWidget {
       icon: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Icon(Icons.notifications_outlined),
+          const AppIcon(AppIcons.bell),
           if (count > 0)
             PositionedDirectional(
               end: -4,

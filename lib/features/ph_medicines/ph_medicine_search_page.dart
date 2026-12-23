@@ -11,7 +11,6 @@ import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/medicine_catalog_models.dart';
 import 'package:tawrid_app/features/ph_medicines/widgets/catalog_filter_widgets.dart';
 import 'package:tawrid_app/repositories/medicine_catalog_repository.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/widgets/medicine_list_tile.dart';
@@ -184,7 +183,7 @@ class _PhMedicineSearchPageState extends ConsumerState<PhMedicineSearchPage> {
     return Scaffold(
       appBar: InnerTopBar(
         title: 'كتالوج الأدوية',
-        trailing: FiltersBtn(count: _activeFilterCount, onTap: _openFilters),
+        actions: [FiltersBtn(count: _activeFilterCount, onTap: _openFilters)],
       ),
       body: Column(
         children: [
@@ -211,7 +210,7 @@ class _PhMedicineSearchPageState extends ConsumerState<PhMedicineSearchPage> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
             child: AppButton(
               label: 'كاتالوج المستودعات — من يبيعه الآن وبكم؟',
-              icon: Icons.storefront_outlined,
+              icon: AppIcons.warehouse,
               variant: AppButtonVariant.tonal,
               onPressed: () => context.push(TRoutes.phWarehouseCatalog),
             ),
@@ -248,13 +247,14 @@ class _PhMedicineSearchPageState extends ConsumerState<PhMedicineSearchPage> {
       return const AppListSkeleton(variant: SkeletonVariant.row);
     }
     if (_catalogError != null) {
-      return ErrorState.of(
+      return UiError.of(
         _catalogError!,
         onRetry: () => _runCatalogSearch(reset: true),
       );
     }
     if (_catalogResults.isEmpty) {
       return UiEmpty(
+        icon: AppIcons.search,
         message: 'لا نتائج',
         description: _activeFilterCount > 0
             ? 'لا دواء يطابق بحثك مع الفلاتر الحالية — جرّب توسيعها.'

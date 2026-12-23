@@ -13,7 +13,6 @@ import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/coverage_text.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/chat_sheet.dart';
 import 'package:tawrid_app/shared/widgets/quantity_dialog.dart';
 import 'package:tawrid_app/shared/widgets/offer_summary_card.dart';
@@ -205,7 +204,7 @@ class _PhOfferDetailPageState extends ConsumerState<PhOfferDetailPage> {
         // نصّ لا أيقونة: فقاعة الحوار تُقرأ «محادثة مع المستودع» وهي
         // التعليقات العامة على العرض — وزرّ «تواصل» في البطاقة يفتح
         // المحادثة الخاصّة فعلاً. التسمية تفصل بينهما.
-        trailing: TextButton(
+        actions: [TextButton(
           onPressed: _loading ? null : _openComments,
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
@@ -213,7 +212,7 @@ class _PhOfferDetailPageState extends ConsumerState<PhOfferDetailPage> {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: const Text('التعليقات'),
-        ),
+        )],
       ),
       body: _buildBody(),
       bottomNavigationBar: _offer == null ? null : _buildBottomBar(),
@@ -222,7 +221,7 @@ class _PhOfferDetailPageState extends ConsumerState<PhOfferDetailPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final offer = _offer!;
     final tk = context.tokens;
@@ -278,7 +277,7 @@ class _PhOfferDetailPageState extends ConsumerState<PhOfferDetailPage> {
             actions: [
               AppButton(
                 label: 'أضف للسلة',
-                icon: Icons.add,
+                icon: AppIcons.plus,
                 fullWidth: false,
                 compact: true,
                 loading: _addingItemId == item.id,
@@ -289,7 +288,7 @@ class _PhOfferDetailPageState extends ConsumerState<PhOfferDetailPage> {
               if (item.catalogItemId != null)
                 AppButton(
                   label: 'مقارنة الأسعار',
-                  icon: Icons.compare_arrows,
+                  icon: AppIcons.arrowLeftRight,
                   fullWidth: false,
                   compact: true,
                   variant: AppButtonVariant.tonal,
@@ -352,7 +351,7 @@ class _PhOfferDetailPageState extends ConsumerState<PhOfferDetailPage> {
         ),
         child: AppButton(
           label: 'إتمام الطلبية — في سلّتك $inCart',
-          icon: Icons.shopping_cart_checkout,
+          icon: AppIcons.shoppingCart,
           onPressed: () => context.push(TRoutes.phCart),
         ),
       ),
@@ -408,7 +407,7 @@ class _HeaderCard extends StatelessWidget {
               // العرض يخطر وأنت تقرأ مَن يعرضه.
               AppButton(
                 label: 'تواصل',
-                icon: Icons.chat_bubble_outline,
+                icon: AppIcons.messageSquare,
                 fullWidth: false,
                 compact: true,
                 variant: AppButtonVariant.tonal,

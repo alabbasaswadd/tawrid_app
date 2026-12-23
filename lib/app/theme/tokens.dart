@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 // التصميم). لا تُستهلك مباشرة في الشاشات، بل عبر الثيم / TawridTokens.
 // الوضع الداكن مشتقّ من نفس الهوية (Figma يعرّف الوضع الفاتح فقط).
 abstract final class AppPalette {
-  // ── الأخضر الأساسي (#042623) — تيل غابوي داكن ──────────────────────
-  static const brandLight = Color(0xFF042623);
+  // ── الأخضر الأساسي (#002623) — تيل غابوي داكن ──────────────────────
+  static const brandLight = Color(0xFF002623);
   static const brandDark = Color(0xFF3FA98D);
   static const onBrandLight = Color(0xFFFFFFFF);
   static const onBrandDark = Color(0xFF011210);
@@ -29,6 +29,23 @@ abstract final class AppPalette {
   static const goldSurfaceDark = Color(0xFF2E2718);
   static const onGoldLight = Color(0xFF1A0D00);
   static const onGoldDark = Color(0xFF1A0D00);
+
+  // ── سطح الرأس — الشريط العلوي الأخضر وبطاقة الحالة تحته ────────────
+  // يبقى داكناً في الوضعين: شريطٌ ساطع بعرض الشاشة يُبهر في الوضع الداكن
+  // لا يُؤطّر. الفاتح هو لون العلامة نفسه، والداكن مرفوعٌ عن خلفية الصفحة
+  // بما يكفي ليُقرأ سطحاً لا فراغاً.
+  static const headerSurfaceLight = brandLight;
+  static const headerSurfaceDark = Color(0xFF10231E);
+
+  // بطاقة الحالة تجلس على خلفية الصفحة تحت الشريط — درجةٌ أفتح من
+  // الشريط تفصلها عنه بالدرجة لا بالحدّ.
+  static const headerElevatedLight = Color(0xFF003029);
+  static const headerElevatedDark = Color(0xFF192F29);
+
+  // نصُّ الأسطح الخضراء — أبيض في الفاتح، وأبيضُ مكسورٌ في الداكن كي لا
+  // يَشتدّ التباين على سطحٍ أقلّ عتمة.
+  static const onHeaderLight = Color(0xFFFFFFFF);
+  static const onHeaderDark = Color(0xFFEAF2EF);
 
   // ── الأدوار ─────────────────────────────────────────────────────────
   static const pharmacyLight = brandLight;
@@ -57,7 +74,7 @@ abstract final class AppPalette {
   // النص محايد تماماً (أسود/رمادي) بلا صبغة خضراء — لأعلى وضوح وراحة للعين
   // عبر كل الشاشات: أساسي أسود، ثانوي/عناوين فرعية رمادي غامق محايد،
   // تلميحات رمادي أفتح يحافظ على تباين AA (٤٫٥:١ على الأقل).
-  static const bgLight = Color(0xFFF8FAF9);
+  static const bgLight = Color(0xFFF9FAFC);
   static const surfaceLight = Color(0xFFFFFFFF);
   static const surfaceAltLight = Color(0xFFF1F5F3);
   static const outlineLight = Color(0xFFE3EAE6);

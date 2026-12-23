@@ -3,6 +3,7 @@ import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 
 import 'dots_loader.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 enum AppButtonVariant { filled, tonal, outline, text, danger }
 
@@ -22,7 +23,7 @@ class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final AppButtonVariant variant;
-  final IconData? icon;
+  final AppIcons? icon;
   final bool loading;
   final bool fullWidth;
   // compact: يُصغّر الحشو والارتفاع للاستخدام داخل بطاقات القوائم.
@@ -45,7 +46,7 @@ class AppButton extends StatelessWidget {
               ? Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: compact ? 14 : 18),
+                    AppIcon(icon!, size: compact ? 14 : 18),
                     SizedBox(width: compact ? 6 : 8),
                     Flexible(
                       child: Text(this.label,

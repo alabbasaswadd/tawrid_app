@@ -10,7 +10,6 @@ import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/repositories/warehouse_settings_repository.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// مسوّدة تسعير صنف واحد — ثلاثة حقول وملاحظة.
 class _ItemDraft {
@@ -180,7 +179,7 @@ class _WhSubmitTenderOfferPageState
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final t = _request!;
     final tk = context.tokens;

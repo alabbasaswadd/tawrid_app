@@ -4,6 +4,7 @@ import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // بطاقة عرض بيع — شريط لوني جانبي يعكس الحالة + سطر وصفي + معاينة أصناف
 // كرقاقات + قائمة إجراءات اختيارية. كل الألوان/الخطوط من الثيم (تدعم الدارك).
@@ -78,7 +79,7 @@ class SalesOfferPostCard extends StatelessWidget {
                       if (_hasActions)
                         PopupMenuButton<String>(
                           padding: EdgeInsets.zero,
-                          icon: Icon(Icons.more_vert, size: 20, color: context.tokens.hint),
+                          icon: AppIcon(AppIcons.moreVertical, size: 20, color: context.tokens.hint),
                           onSelected: (v) {
                             if (v == 'publish') onPublish?.call();
                             if (v == 'cancel') onCancel?.call();
@@ -129,7 +130,7 @@ class SalesOfferPostCard extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                   Row(
                     children: [
-                      Icon(Icons.location_on_outlined, size: 13, color: cs.onSurfaceVariant),
+                      AppIcon(AppIcons.mapPin, size: 13, color: cs.onSurfaceVariant),
                       const SizedBox(width: 3),
                       Expanded(
                         child: Text(regionLabel ?? 'بلا منطقة محدَّدة',

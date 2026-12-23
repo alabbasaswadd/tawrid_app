@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // حقل إدخال موحّد — تسمية علوية اختيارية + أيقونات + تبديل إظهار كلمة المرور.
 // يعتمد inputDecorationTheme المركزي (يتكيّف مع الدارك).
@@ -24,7 +25,7 @@ class AppTextField extends StatefulWidget {
   final TextEditingController? controller;
   final String? label;
   final String? hint;
-  final IconData? prefixIcon;
+  final AppIcons? prefixIcon;
   final Widget? suffix;
   final bool obscure;
   final TextInputType? keyboardType;
@@ -56,13 +57,14 @@ class _AppTextFieldState extends State<AppTextField> {
       autofocus: widget.autofocus,
       decoration: InputDecoration(
         hintText: widget.hint,
-        prefixIcon: widget.prefixIcon != null ? Icon(widget.prefixIcon) : null,
+        prefixIcon: widget.prefixIcon != null
+            ? AppIcon(widget.prefixIcon!)
+            : null,
         suffixIcon: widget.obscure
             ? IconButton(
-                icon: Icon(
-                  _obscured
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                icon: AppIcon(
+                  _obscured ? AppIcons.eye : AppIcons.eyeOff,
+                  size: 20,
                 ),
                 onPressed: () => setState(() => _obscured = !_obscured),
               )

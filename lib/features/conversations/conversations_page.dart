@@ -12,7 +12,6 @@ import 'package:tawrid_app/models/conversation_models.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 class ConversationsPage extends ConsumerStatefulWidget {
   const ConversationsPage({required this.isWarehouse, super.key});
@@ -145,11 +144,11 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     if (_loading) {
       return const AppListSkeleton(variant: SkeletonVariant.row, count: 7);
     }
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
     if (_conversations.isEmpty) {
-      return const EmptyState(
+      return const UiEmpty(
         message: 'لا توجد محادثات بعد',
-        icon: Icons.chat_bubble_outline,
+        icon: AppIcons.messageSquare,
       );
     }
 
@@ -233,8 +232,8 @@ class _ConversationTile extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: cs.surface, width: 2),
               ),
-              child: Icon(
-                isWh ? Icons.warehouse_outlined : Icons.local_pharmacy_outlined,
+              child: AppIcon(
+                isWh ? AppIcons.warehouse : AppIcons.pill,
                 size: 8,
                 color: cs.onPrimary,
               ),

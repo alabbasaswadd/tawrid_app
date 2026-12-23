@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
 
 // زر الدردشة العائم — يظهر في كل شاشات القشرة ويحمل شارة بعدد الرسائل
 // غير المقروءة. مستقل بـ ConsumerWidget حتى لا تتجدّد القشرة كلها عند
@@ -29,7 +30,7 @@ class ConvFab extends ConsumerWidget {
           backgroundColor: cs.primary,
           foregroundColor: cs.onPrimary,
           elevation: 3,
-          child: const Icon(Icons.chat_bubble_outline),
+          child: const AppIcon(AppIcons.messageSquare),
         ),
         if (unread > 0)
           Positioned(

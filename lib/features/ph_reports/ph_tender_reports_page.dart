@@ -9,7 +9,6 @@ import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/tender_models.dart';
 import 'package:tawrid_app/repositories/tender_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 class PhTenderReportsPage extends ConsumerStatefulWidget {
   const PhTenderReportsPage({super.key});
@@ -62,7 +61,7 @@ class _PhTenderReportsPageState extends ConsumerState<PhTenderReportsPage> {
         child: _loading
             ? const AppDetailSkeleton()
             : _error != null
-                ? ErrorState.of(_error!, onRetry: _load)
+                ? UiError.of(_error!, onRetry: _load)
                 : _buildBody(),
       ),
     );
@@ -137,7 +136,7 @@ class _PhTenderReportsPageState extends ConsumerState<PhTenderReportsPage> {
         const SizedBox(height: AppSpacing.x2l),
         AppSectionHeader(
           title: 'أحدث الطلبات',
-          trailing: _SeeAllLink(onTap: () => context.push(TRoutes.phTenders)),
+          trailing: SeeAllLink(onTap: () => context.push(TRoutes.phTenders)),
         ),
         const SizedBox(height: AppSpacing.md),
 
@@ -298,30 +297,4 @@ class _TenderRow extends StatelessWidget {
         TenderStatus.draft => StatusTone.neutral,
         TenderStatus.closed => StatusTone.warning,
       };
-}
-
-// ── رابط «عرض الكل» ───────────────────────────────────────────────────────
-class _SeeAllLink extends StatelessWidget {
-  const _SeeAllLink({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'عرض الكل',
-            style: context.text.bodySmall?.copyWith(color: cs.primary),
-          ),
-          const SizedBox(width: 2),
-          AppIcon(AppIcons.chevronForwardRtl, size: 14, color: cs.primary),
-        ],
-      ),
-    );
-  }
 }

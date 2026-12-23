@@ -10,7 +10,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/ph_listing_models.dart';
 import 'package:tawrid_app/repositories/ph_listing_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'widgets/ph_listing_card.dart';
 
 // إعلانات الصيادلة — ما يعرضه زملاء المهنة من فائضٍ أو دواءٍ قاربت
@@ -176,7 +175,7 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
     if (_error != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: ErrorState.of(_error!, onRetry: _load),
+        child: UiError.of(_error!, onRetry: _load),
       );
     }
 
@@ -185,7 +184,7 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3l),
         child: UiEmpty(
-          appIcon: AppIcons.pill,
+          icon: AppIcons.pill,
           message: _filterReason != null || _search.isNotEmpty
               ? 'لا إعلانات تطابق بحثك'
               : 'لا إعلانات متاحة حالياً في منطقتك',

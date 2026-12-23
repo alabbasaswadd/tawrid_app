@@ -10,7 +10,6 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/core/session/pharmacy_session.dart';
 import 'package:tawrid_app/core/session/session_state.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // دخول الصيدلية — بالحقول التي يطلبها الباك إند: البريد وكلمة المرور.
 class PhLoginPage extends ConsumerStatefulWidget {
@@ -84,8 +83,8 @@ class _PhLoginPageState extends ConsumerState<PhLoginPage> {
                   // يملأ حقلين ويكتشف زرّاً باهتاً تحت فاصل.
                   AppSegmentedToggle(
                     items: const [
-                      SegmentItem(label: 'صيدلية', icon: Icons.local_pharmacy_outlined),
-                      SegmentItem(label: 'مستودع', icon: Icons.warehouse_outlined),
+                      SegmentItem(label: 'صيدلية', icon: AppIcons.pill),
+                      SegmentItem(label: 'مستودع', icon: AppIcons.warehouse),
                     ],
                     selected: 0,
                     onChanged: (i) {

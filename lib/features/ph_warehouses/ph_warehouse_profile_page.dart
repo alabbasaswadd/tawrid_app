@@ -14,7 +14,6 @@ import 'package:tawrid_app/repositories/sales_offer_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/offer_summary_card.dart';
 
 // ملف المستودع كما تراه الصيدلية: بيانات تعريفية + مدن الخدمة + عروضه
@@ -116,7 +115,7 @@ class _PhWarehouseProfilePageState
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final p = _profile!;
     final tk = context.tokens;
@@ -220,7 +219,7 @@ class _PhWarehouseProfilePageState
                   StatusBadge(
                     label: 'معتمد على المنصّة',
                     tone: StatusTone.success,
-                    icon: Icons.verified_outlined,
+                    icon: AppIcons.badgeCheck,
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   StatusBadge(label: p.code, tone: StatusTone.neutral),
@@ -230,15 +229,15 @@ class _PhWarehouseProfilePageState
               const Divider(height: 1),
               const SizedBox(height: AppSpacing.sm),
               _Line(
-                icon: Icons.place_outlined,
+                icon: AppIcons.mapPin,
                 text: p.servesAllAreas
                     ? 'يخدم كل المناطق — لم يحدّد مدناً بعينها'
                     : 'يغطي: ${p.serviceAreas.take(3).join('، ')}'
                           '${p.serviceAreas.length > 3 ? ' — ${p.serviceAreas.length} مدن' : ''}',
               ),
-              _Line(icon: Icons.phone_outlined, text: p.phone),
+              _Line(icon: AppIcons.phone, text: p.phone),
               _Line(
-                icon: Icons.sell_outlined,
+                icon: AppIcons.tag,
                 text:
                     '${p.activeOffersCount} '
                     '${p.activeOffersCount == 1 ? 'عرض ساري' : 'عروض سارية'}',
@@ -246,7 +245,7 @@ class _PhWarehouseProfilePageState
               // عملة أسعاره — تُقال صراحةً لأن المنصّة لا تحوّل: أرقام هذا
               // المستودع كلها بها، وقد تخالف عملة صيدلية الزائر.
               _Line(
-                icon: Icons.payments_outlined,
+                icon: AppIcons.banknote,
                 text:
                     'يسعّر بـ${currencyName(p.pricingCurrency)}'
                     ' (${currencySymbol(p.pricingCurrency)})',
@@ -288,7 +287,7 @@ class _PhWarehouseProfilePageState
               // أو بالباركود، ومنه تُضاف الأصناف إلى السلّة.
               AppButton(
                 label: 'ابحث عن دواء في هذا المستودع',
-                icon: Icons.search,
+                icon: AppIcons.search,
                 variant: AppButtonVariant.tonal,
                 onPressed: () => context.push(
                   TRoutes.phPriceSearchInWarehouse(p.id, p.name),
@@ -297,7 +296,7 @@ class _PhWarehouseProfilePageState
               const SizedBox(height: AppSpacing.sm),
               AppButton(
                 label: 'تواصل مع هذا المستودع',
-                icon: Icons.chat_outlined,
+                icon: AppIcons.messageSquare,
                 variant: AppButtonVariant.outline,
                 onPressed: _contactWarehouse,
               ),
@@ -322,8 +321,8 @@ class _PhWarehouseProfilePageState
                 TextButton.icon(
                   onPressed: () =>
                       setState(() => _areasExpanded = !_areasExpanded),
-                  icon: Icon(
-                    _areasExpanded ? Icons.expand_less : Icons.expand_more,
+                  icon: AppIcon(
+                    _areasExpanded ? AppIcons.chevronUp : AppIcons.chevronDown,
                     size: 18,
                   ),
                   label: Text(
@@ -436,7 +435,7 @@ class _StatChip extends StatelessWidget {
 
 class _Line extends StatelessWidget {
   const _Line({required this.icon, required this.text});
-  final IconData icon;
+  final AppIcons icon;
   final String text;
 
   @override
@@ -446,7 +445,7 @@ class _Line extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 3),
       child: Row(
         children: [
-          Icon(icon, size: 15, color: tk.hint),
+          AppIcon(icon, size: 15, color: tk.hint),
           const SizedBox(width: 6),
           Expanded(
             child: Text(

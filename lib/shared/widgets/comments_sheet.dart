@@ -7,7 +7,6 @@ import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 // ورقة تعليقات عامة — تُعاد استخدامها لأي مصدر تعليقات (عرض بيع، طلب تسعير،
 // إعلان) عبر تمرير دالّتَي التحميل والإضافة فقط.
@@ -185,11 +184,11 @@ class _CommentsSheetState extends State<CommentsSheet> {
     if (_loading) {
       return const AppListSkeleton(variant: SkeletonVariant.row, count: 4);
     }
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final comments = _comments ?? [];
     if (comments.isEmpty) {
-      return const EmptyState(message: 'لا توجد تعليقات بعد', icon: Icons.comment_outlined);
+      return const UiEmpty(message: 'لا توجد تعليقات بعد', icon: AppIcons.messageSquare);
     }
 
     return ListView.separated(

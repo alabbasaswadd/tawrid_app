@@ -10,7 +10,6 @@ import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/supply_order_models.dart';
 import 'package:tawrid_app/repositories/supply_order_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// نغمة شارة حالة الطلبية عند المستودع — مشتركة مع الرئيسية والتفاصيل.
 StatusTone whOrderTone(SupplyOrderStatus s) => switch (s) {
@@ -114,12 +113,12 @@ class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: const DrawerMenuButton(),
-        title: const Text('الطلبات الواردة'),
+      appBar: InnerTopBar(
+        title: 'الطلبات الواردة',
+        leading: const DrawerMenuButton(bordered: true),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const AppIcon(AppIcons.refreshCw, size: 20),
             tooltip: 'تحديث',
             onPressed: _loading ? null : _load,
           ),
@@ -131,7 +130,7 @@ class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final all = _orders ?? const <SupplyOrderSummary>[];
     final shown = all.where((o) => _tab.matches(o.status)).toList();
@@ -173,8 +172,8 @@ class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
               ? ListView(
                   children: [
                     const SizedBox(height: AppSpacing.x3l),
-                    EmptyState(
-                      icon: Icons.inbox_outlined,
+                    UiEmpty(
+                      icon: AppIcons.inbox,
                       message: _tab.emptyMessage,
                     ),
                   ],

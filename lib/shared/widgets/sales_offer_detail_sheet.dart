@@ -10,9 +10,10 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/ui/app_shimmer.dart';
 import 'package:tawrid_app/shared/widgets/status_chip.dart';
+import 'package:tawrid_app/shared/ui/app_icon.dart';
+import 'package:tawrid_app/shared/ui/ui.dart';
 
 double _priceAfter(SalesOfferItem i) => i.unitPrice * (1 - (i.discountPercentage ?? 0) / 100);
 String _fmt(double v) => v.toStringAsFixed(v == v.roundToDouble() ? 0 : 2);
@@ -109,7 +110,7 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
         }
         if (_error != null) {
           return SafeArea(
-            child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: ErrorState.of(_error!, onRetry: _load)),
+            child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: UiError.of(_error!, onRetry: _load)),
           );
         }
         final offer = _offer!;
@@ -141,7 +142,7 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
                               style: context.text.bodySmall
                                   ?.copyWith(color: context.colors.primary)),
                           const SizedBox(width: 2),
-                          Icon(Icons.chevron_left,
+                          AppIcon(AppIcons.chevronForwardRtl,
                               size: 15, color: context.colors.primary),
                         ],
                       ),
@@ -159,11 +160,11 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
                 spacing: AppSpacing.xs,
                 runSpacing: AppSpacing.xs,
                 children: [
-                  _chip(context, Icons.sell_outlined, '${offer.items.length} صنف'),
-                  _chip(context, Icons.payments_outlined, offer.currency),
+                  _chip(context, AppIcons.tag, '${offer.items.length} صنف'),
+                  _chip(context, AppIcons.banknote, offer.currency),
                   _chip(
                     context,
-                    Icons.timer_outlined,
+                    AppIcons.clock,
                     offer.expiresAt == null
                         ? 'عرض ثابت'
                         : 'ينتهي ${formatSmartTimestamp(offer.expiresAt!)}',
@@ -177,7 +178,7 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
                 Wrap(
                   spacing: AppSpacing.xs,
                   runSpacing: AppSpacing.xs,
-                  children: [for (final r in offer.targetRegions) _chip(context, Icons.location_on_outlined, r.label)],
+                  children: [for (final r in offer.targetRegions) _chip(context, AppIcons.mapPin, r.label)],
                 ),
               ],
 
@@ -198,7 +199,7 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.card_giftcard, color: context.tokens.success, size: 20),
+                      AppIcon(AppIcons.gift, color: context.tokens.success, size: 20),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
@@ -233,7 +234,7 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
                 onPressed: _sharing ? null : () => _sharePdf(offer),
                 icon: _sharing
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Icon(Icons.picture_as_pdf_outlined),
+                    : const AppIcon(AppIcons.fileDown),
                 label: Text(_sharing ? 'جارٍ التجهيز...' : 'مشاركة كملف PDF'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               ),
@@ -244,14 +245,14 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
     );
   }
 
-  Widget _chip(BuildContext context, IconData icon, String label) {
+  Widget _chip(BuildContext context, AppIcons icon, String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(color: context.tokens.surfaceAlt, borderRadius: BorderRadius.circular(AppSpacing.chipRadius)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: context.colors.onSurfaceVariant),
+          AppIcon(icon, size: 14, color: context.colors.onSurfaceVariant),
           const SizedBox(width: 4),
           Text(label, style: context.text.bodySmall),
         ],

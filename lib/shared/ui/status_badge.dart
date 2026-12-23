@@ -14,19 +14,14 @@ class StatusBadge extends StatelessWidget {
     required this.label,
     this.tone = StatusTone.neutral,
     this.icon,
-    this.appIcon,
     super.key,
   });
 
   final String label;
   final StatusTone tone;
 
-  // أيقونة اختيارية تحل محل النقطة (استخدام قديم).
-  final IconData? icon;
-
-  /// أيقونة نظام التصميم — تسبق [icon] وتحلّ محلّ النقطة. هي المفضّلة في
-  /// الواجهات الجديدة: SVG من Figma لا أيقونة Material.
-  final AppIcons? appIcon;
+  /// أيقونة من نظام التصميم تحلّ محلّ النقطة. تُغفَل فتعود النقطة.
+  final AppIcons? icon;
 
   (Color fg, Color bg) _palette(BuildContext context) {
     final t = context.tokens;
@@ -59,10 +54,8 @@ class StatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (appIcon != null)
-            AppIcon(appIcon!, size: 13, color: fg)
-          else if (icon != null)
-            Icon(icon, size: 13, color: fg)
+          if (icon != null)
+            AppIcon(icon!, size: 13, color: fg)
           else
             Container(
               width: 6,

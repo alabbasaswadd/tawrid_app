@@ -8,13 +8,17 @@
 1. **ابحث أولاً في `lib/shared/ui/ui.dart`** — غالباً المكوّن موجود:
    - ذرّات: `AppIcon` · `AppButton` · `AppTextField` · `StatusBadge` · `BonusBadge` ·
      `AppFilterChip` · `QuantityStepper` · `AppCheckbox`
-   - مركّبات: `AppSearchBar` · `AppCard` · `AppSectionHeader` · `SummaryCounter`
+   - مركّبات: `AppSearchBar` · `AppCard` · `AppSectionHeader` · `SummaryCounter` ·
+     `SeeAllLink`
    - بطاقات: `OfferCard` · `OrderCard` · `OfferItemRow` (عرض/تحرير/اختيار) ·
      `WarehouseOfferCard` · `TenderCard` (طلب تسعير)
+   - الرئيسية: `StatusHeroCard` (بطاقة الحالة) · `SectionTile` · `SectionGrid`
    - اختيار المناطق: `GovernorateRow` · `CityRow`
    - هيكل: `WelcomeTopBar` · `InnerTopBar` · `AppDrawer` (درج التنقّل) ·
      `DrawerMenuButton`
-   - حالات: `UiLoading` · `UiEmpty` · `UiError` · `OfferCardSkeleton`
+   - حالات: `UiLoading` · `UiEmpty` · `UiError` (تميّز الشبكة من الخادم من
+     الطلب المرفوض — مرّر `UiError.of(exception)` لا نصّاً) · `AppSnackbar` ·
+     `OfferCardSkeleton` · هياكل: `AppListSkeleton` · `AppDetailSkeleton`
 2. **لا تخترع مكوناً جديداً** إذا أمكن تركيب الشاشة من الموجود — ولو تطلب ذلك
    تمرير بارامترات إضافية لمكوّن قائم فهذا أفضل من مكوّن جديد.
 3. **عند الضرورة القصوى فقط**: اسحب مواصفات المكوّن من Figma (get_design_context)،
@@ -26,6 +30,10 @@
 - **ممنوع** أي `Color(0x...)` أو حجم خط صلب في الشاشات.
 - الألوان: `context.colors` (ColorScheme) و`context.tokens` (TawridTokens —
   أسطح الحالات والذهبي وأسطح العلامة والظلال `cardShadow`/`navShadow`).
+- **الأسطح الخضراء** (الشريط العلوي للرئيسية وبطاقة الحالة) تقرأ من
+  `tokens.headerSurface` / `headerElevated` ونصُّها `onHeader` / `onHeaderMuted`
+  وحدودها `onHeaderOutline` وتعبئتها `onHeaderFill` — **لا `cs.primary`**: هذا
+  الأخير يصير في الوضع الداكن تيلاً فاتحاً لا يصلح شريطاً بعرض الشاشة.
 - النصوص: `context.text` (Cairo بتدرّج Figma) +
   `context.priceStyle` / `context.priceBrandStyle` لطراز «سعر وأرقام».
 - **ممنوع `FontWeight.*` في الشاشات** — الوزن من الثيم حصراً، كالألوان.

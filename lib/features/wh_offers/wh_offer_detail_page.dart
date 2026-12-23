@@ -10,7 +10,6 @@ import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/coverage_text.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 import 'package:tawrid_app/shared/widgets/chat_sheet.dart';
 
 double _netUnitPrice(SalesOfferItem i) =>
@@ -127,13 +126,14 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
     return Scaffold(
       appBar: InnerTopBar(
         title: 'تفاصيل العرض',
-        trailing: _offer == null
-            ? null
-            : IconButton(
-                tooltip: 'التعليقات',
-                icon: const Icon(Icons.chat_bubble_outline, size: 20),
-                onPressed: _openChat,
-              ),
+        actions: [
+          if (_offer != null)
+            IconButton(
+              tooltip: 'التعليقات',
+              icon: const AppIcon(AppIcons.messageSquare, size: 20),
+              onPressed: _openChat,
+            ),
+        ],
       ),
       body: _buildBody(),
       bottomNavigationBar: _offer == null ? null : _buildActions(),
@@ -142,7 +142,7 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppDetailSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final o = _offer!;
     final tk = context.tokens;
@@ -170,7 +170,7 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
               ),
               const SizedBox(height: 10),
               _Line(
-                icon: Icons.event_outlined,
+                icon: AppIcons.calendar,
                 text: o.expiresAt == null
                     // العرض الثابت: بدايةٌ بلا نهاية — فلا يُفتعَل له «إلى».
                     ? 'ساري من ${formatSmartTimestamp(o.startsAt)} — '
@@ -186,8 +186,7 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      Icons.place_outlined,
+                    child: AppIcon(AppIcons.mapPin,
                       size: 15,
                       color: context.colors.onSurfaceVariant,
                     ),
@@ -207,7 +206,7 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
               ),
               const SizedBox(height: 6),
               _Line(
-                icon: Icons.inventory_2_outlined,
+                icon: AppIcons.package,
                 text: '${o.items.length} '
                     '${o.items.length == 1 ? 'صنف' : 'أصناف'} · '
                     'العملة: ${currencySymbol(o.currency)}',
@@ -243,7 +242,7 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
 
               const SizedBox(height: 10),
               _Line(
-                icon: Icons.link,
+                icon: AppIcons.link,
                 text: o.isPublicInRegion
                     ? 'متاح لكل صيدليات المناطق المستهدفة'
                     : 'موجَّه لصيدليات محدَّدة فقط',
@@ -410,7 +409,7 @@ class _WhOfferDetailPageState extends ConsumerState<WhOfferDetailPage> {
 
 class _Line extends StatelessWidget {
   const _Line({required this.icon, required this.text});
-  final IconData icon;
+  final AppIcons icon;
   final String text;
 
   @override
@@ -421,7 +420,7 @@ class _Line extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 15, color: c),
+          child: AppIcon(icon, size: 15, color: c),
         ),
         const SizedBox(width: 6),
         Expanded(

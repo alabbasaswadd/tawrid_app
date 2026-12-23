@@ -11,7 +11,6 @@ import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/repositories/tender_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/widgets/app_states.dart';
 
 /// نغمة شارة حالة طلب التسعير — تُستعمل أيضاً في شاشة المقارنة.
 StatusTone tenderTone(TenderStatus s) => switch (s) {
@@ -119,11 +118,11 @@ class _PhTendersPageState extends ConsumerState<PhTendersPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('طلبات التسعير'),
+      appBar: InnerTopBar(
+        title: 'طلبات التسعير',
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const AppIcon(AppIcons.refreshCw, size: 20),
             tooltip: 'تحديث',
             onPressed: _loading ? null : _load,
           ),
@@ -133,7 +132,7 @@ class _PhTendersPageState extends ConsumerState<PhTendersPage> {
         heroTag: 'ph_tenders_fab',
         onPressed: _create,
         tooltip: 'طلب تسعير جديد',
-        child: const Icon(Icons.add),
+        child: const AppIcon(AppIcons.plus),
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
     );
@@ -141,7 +140,7 @@ class _PhTendersPageState extends ConsumerState<PhTendersPage> {
 
   Widget _buildBody() {
     if (_loading) return const AppListSkeleton();
-    if (_error != null) return ErrorState.of(_error!, onRetry: _load);
+    if (_error != null) return UiError.of(_error!, onRetry: _load);
 
     final all = _requests ?? const <TenderSummary>[];
     final shown = all.where(_tab.matches).toList();
@@ -183,8 +182,8 @@ class _PhTendersPageState extends ConsumerState<PhTendersPage> {
               ? ListView(
                   children: [
                     const SizedBox(height: AppSpacing.x3l),
-                    EmptyState(
-                      icon: Icons.request_quote_outlined,
+                    UiEmpty(
+                      icon: AppIcons.fileText,
                       message: _tab.emptyMessage,
                     ),
                   ],
