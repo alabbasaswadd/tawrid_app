@@ -10,6 +10,7 @@ class AppFilterChip extends StatelessWidget {
   const AppFilterChip({
     required this.label,
     this.selected = false,
+    this.count,
     this.onTap,
     this.onRemoved,
     super.key,
@@ -17,6 +18,15 @@ class AppFilterChip extends StatelessWidget {
 
   final String label;
   final bool selected;
+
+  /// عدد العناصر تحت هذه الشريحة — حبّةٌ صغيرة بعد التسمية.
+  ///
+  /// بدونه يضطرّ المستخدم إلى تبديل الشرائح واحدةً واحدة ليعرف أين
+  /// يقع ما يبحث عنه، أو يقرأ سطر عدّادٍ منفصلاً تحتها يقول ما كانت
+  /// الشريحة أولى بقوله. والصفر يُعرض ولا يُخفى: «الملغاة ٠» خبرٌ
+  /// يمنع الضغطة، وغيابه يدعو إليها.
+  final int? count;
+
   final VoidCallback? onTap;
 
   // عند تمريره تُعرض الشريحة محددةً مع أيقونة إزالة.
@@ -50,6 +60,30 @@ class AppFilterChip extends StatelessWidget {
                 const SizedBox(width: 6),
               ],
               Text(label, style: context.text.bodySmall?.copyWith(color: fg)),
+              if (count != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    // على الشريحة المملوءة: بياضٌ شفّاف يُقرأ طبقةً فوق
+                    // الأخضر. وعلى الفارغة: سطح الصفحة نفسه — رماديٌّ على
+                    // أبيض يفصل الرقم عن التسمية بلا أن يصير شارةَ تنبيه.
+                    color: filled
+                        ? cs.onPrimary.withValues(alpha: 0.18)
+                        : Theme.of(context).scaffoldBackgroundColor,
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
+                  child: Text(
+                    '$count',
+                    textAlign: TextAlign.center,
+                    style: context.text.labelSmall?.copyWith(color: fg),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

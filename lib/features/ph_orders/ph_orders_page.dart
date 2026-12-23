@@ -40,20 +40,40 @@ enum _OrdersTab {
         _OrdersTab.completed => s == SupplyOrderStatus.completed,
         _OrdersTab.cancelled => s == SupplyOrderStatus.cancelled,
       };
-
-  String get countNoun => switch (this) {
-        _OrdersTab.active => 'جارية',
-        _OrdersTab.completed => 'مكتملة',
-        _OrdersTab.cancelled => 'ملغاة',
-      };
 }
 
 enum _SortMode {
-  createdAt('حسب تاريخ إنشاء الطلبية'),
-  updatedAt('حسب آخر تحديث للحالة');
+  createdAt('الأحدث إنشاءً أوّلاً'),
+  // كان اسمه «حسب آخر تحديث للحالة» وهو يرتّب بتاريخ التسليم المتوقّع:
+  // لا حقلَ «آخر تحديث» في SupplyOrderSummary أصلاً. والاسم الكاذب أسوأ
+  // من غياب الخيار — المستخدم يبني عليه قراءةً للقائمة لا تصحّ.
+  expectedDelivery('الأقرب تسليماً أوّلاً');
 
   const _SortMode(this.label);
   final String label;
+}
+
+// مراحل الطلبية الجارية — ترتيبها من الأقرب إلى يد الصيدلي إلى الأبعد.
+//
+// تبويب «الجارية» كان قائمةً مسطّحة تخلط ما وصل بما لم يردّ عليه
+// المستودع بعد، ولا يفرّق بينها إلا شارةٌ صغيرة في زاوية البطاقة. والسؤال
+// الذي يُفتح التبويب لأجله هو «أين كلٌّ منها في طريقها» — فصار جواباً
+// يُقرأ بالعناوين لا بقراءة الشارات واحدةً واحدة.
+enum _Stage {
+  arrived('وصلت وتنتظر إغلاقها', {SupplyOrderStatus.delivered}),
+  onTheWay('في الطريق إليك', {SupplyOrderStatus.shipped}),
+  // «يُجهّزها المستودع» لا «قيد التجهيز»: الثانية نصُّ شارةِ إحدى
+  // الحالتين تحتها حرفاً بحرف، فيتكرّر العنوان في البطاقة الأولى ويبدو
+  // أن المرحلة حالةٌ واحدة لا اثنتين. وصيغة الفعل تضمّهما معاً.
+  preparing('يُجهّزها المستودع', {
+    SupplyOrderStatus.confirmed,
+    SupplyOrderStatus.processing,
+  }),
+  awaiting('بانتظار ردّ المستودع', {SupplyOrderStatus.pending});
+
+  const _Stage(this.label, this.statuses);
+  final String label;
+  final Set<SupplyOrderStatus> statuses;
 }
 
 // طلبات التوريد عند الصيدلي (Figma: الصيدلي / الطلبات).
@@ -108,6 +128,25 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
   }
 
   _SortMode _sortMode = _SortMode.createdAt;
+
+  /// الترتيب داخل القائمة (أو داخل كل مرحلة حين تُجمَّع).
+  ///
+  /// «الأقرب تسليماً» تصاعديّ لا تنازليّ — كان يضع الأبعد موعداً في
+  /// الصدارة. وما لا موعد له يذهب إلى الذيل بدل أن يُقحَم بتاريخ إنشائه
+  /// في سُلّم مواعيد التسليم: مقياسان مختلفان لا يُرتَّبان معاً.
+  int _compare(SupplyOrderSummary a, SupplyOrderSummary b) =>
+      switch (_sortMode) {
+        _SortMode.createdAt => b.createdOn.compareTo(a.createdOn),
+        _SortMode.expectedDelivery => switch ((
+          a.expectedDeliveryDate,
+          b.expectedDeliveryDate,
+        )) {
+          (null, null) => b.createdOn.compareTo(a.createdOn),
+          (null, _) => 1,
+          (_, null) => -1,
+          (final x?, final y?) => x.compareTo(y),
+        },
+      };
 
   void _showSortSheet() {
     showModalBottomSheet<void>(
@@ -173,22 +212,17 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
 
     final all = _orders ?? const <SupplyOrderSummary>[];
     final shown = all.where((o) => _tab.matches(o.status)).toList()
-      ..sort((a, b) {
-        return switch (_sortMode) {
-          _SortMode.createdAt => b.createdOn.compareTo(a.createdOn),
-          _SortMode.updatedAt =>
-            (b.expectedDeliveryDate ?? b.createdOn)
-                .compareTo(a.expectedDeliveryDate ?? a.createdOn),
-        };
-      });
-    final tk = context.tokens;
+      ..sort(_compare);
 
     return Column(
       children: [
-        // شرائح الحالة (Figma): الشريحة النشطة مملوءة بلون العلامة.
+        // شرائح الحالة (Figma): الشريحة النشطة مملوءة بلون العلامة،
+        // وعلى كلٍّ عددها. كان تحتها سطرٌ منفصل يقول «٣ طلبيات جارية»
+        // — خبرٌ عن الشريحة المختارة وحدها، يُقرأ بعد الاختيار لا قبله.
+        // والعدد على الشريحة يُغني عنه ويقول عن الثلاث معاً.
         Padding(
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.xs),
+              AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.md),
           child: Row(
             children: [
               for (final t in _OrdersTab.values)
@@ -196,24 +230,12 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
                   padding: const EdgeInsets.only(left: AppSpacing.sm),
                   child: AppFilterChip(
                     label: t.label,
+                    count: all.where((o) => t.matches(o.status)).length,
                     selected: _tab == t,
                     onTap: () => setState(() => _tab = t),
                   ),
                 ),
             ],
-          ),
-        ),
-
-        // سطر العدد (Figma: «٣ طلبيات جارية»).
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpacing.page, AppSpacing.xs, AppSpacing.page, AppSpacing.sm),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              '${shown.length} ${shown.length == 1 ? 'طلبية' : 'طلبيات'} ${_tab.countNoun}',
-              style: context.text.bodySmall?.copyWith(color: tk.hint),
-            ),
           ),
         ),
 
@@ -235,19 +257,58 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
                     ),
                   ],
                 )
-              : ListView.separated(
+              : ListView(
                   padding: const EdgeInsets.fromLTRB(
                       AppSpacing.page, 0, AppSpacing.page, 96),
-                  itemCount: shown.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
-                  itemBuilder: (_, i) => _OrderCard(
-                    order: shown[i],
-                    onTap: () => _openDetails(shown[i]),
-                  ),
+                  children: _tab == _OrdersTab.active
+                      ? _stagedChildren(shown)
+                      : _flatChildren(shown),
                 ),
         ),
       ],
     );
+  }
+
+  /// قائمة مسطّحة — للمكتملة والملغاة: حالتان نهائيتان لا مراحل فيهما،
+  /// وعنوانٌ فوقهما يكرّر ما تقوله الشريحة المختارة.
+  List<Widget> _flatChildren(List<SupplyOrderSummary> orders) => [
+    for (var i = 0; i < orders.length; i++) ...[
+      if (i > 0) const SizedBox(height: AppSpacing.md),
+      _OrderCard(order: orders[i], onTap: () => _openDetails(orders[i])),
+    ],
+  ];
+
+  /// قائمة مُجمَّعة بالمرحلة — للجارية وحدها. المرحلة الخالية تغيب
+  /// بعنوانها: عنوانٌ فوق فراغٍ يُقرأ عطلاً.
+  List<Widget> _stagedChildren(List<SupplyOrderSummary> orders) {
+    final out = <Widget>[];
+    for (final stage in _Stage.values) {
+      final inStage = orders
+          .where((o) => stage.statuses.contains(o.status))
+          .toList();
+      if (inStage.isEmpty) continue;
+
+      if (out.isNotEmpty) out.add(const SizedBox(height: AppSpacing.xl));
+      out.add(
+        AppSectionHeader(
+          title: stage.label,
+          trailing: Text(
+            '${inStage.length}',
+            style: context.text.labelMedium?.copyWith(
+              color: context.tokens.hint,
+            ),
+          ),
+        ),
+      );
+      out.add(const SizedBox(height: AppSpacing.sm));
+      for (var i = 0; i < inStage.length; i++) {
+        if (i > 0) out.add(const SizedBox(height: AppSpacing.md));
+        out.add(
+          _OrderCard(order: inStage[i], onTap: () => _openDetails(inStage[i])),
+        );
+      }
+    }
+    return out;
   }
 }
 

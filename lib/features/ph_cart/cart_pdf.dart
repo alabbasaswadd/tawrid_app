@@ -48,6 +48,10 @@ Future<Uint8List> buildCartGroupPdf({
   final freeUnits = group.items.fold(0.0, (s, i) => s + i.freeQuantity);
   final totalUnits = group.items.fold(0.0, (s, i) => s + i.quantity);
 
+  /// وحدةٌ واحدة تجمع كل الأصناف، أو null حين تختلف (أو لا صنف).
+  final units = group.items.map((i) => i.unit).toSet();
+  final sharedUnit = units.length == 1 ? units.first : null;
+
   doc.addPage(
     pw.MultiPage(
       textDirection: pw.TextDirection.rtl,
@@ -244,9 +248,14 @@ Future<Uint8List> buildCartGroupPdf({
                   children: [
                     PdfTheme.summaryRow('عدد الأصناف', '${group.items.length}'),
                     pw.Divider(color: PdfTheme.brandLight, thickness: 0.5),
+                    // الوحدة تُذكَر حين تكون واحدةً لكل الأصناف فقط:
+                    // «١٢ عبوة» كذبٌ على مجموعةٍ فيها عبواتٌ وشرائط،
+                    // و `items.first.unit` كان يُسقط الورقة لو خلت.
                     PdfTheme.summaryRow(
                       'إجمالي الكميات',
-                      '${formatQuantity(totalUnits)} ${group.items.first.unit}',
+                      sharedUnit == null
+                          ? formatQuantity(totalUnits)
+                          : '${formatQuantity(totalUnits)} $sharedUnit',
                     ),
                     pw.Divider(color: PdfTheme.brandLight, thickness: 0.5),
                     PdfTheme.summaryRow(
