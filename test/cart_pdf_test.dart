@@ -127,4 +127,29 @@ void main() {
       );
     });
   });
+
+  // الورقة تطبع ثلاثة أرقامٍ متلازمة: الحدّ الأدنى، والمجموع، والنقص
+  // بينهما. والنقص كان يُقرأ من حقل الخادم — محسوبٍ وقتَ جلب السلّة وعلى
+  // أساسه هو — فتخرج ورقةٌ تقول «الحدّ ٥٠» و«المجموع ٤٩٫٩٢» ثم «ينقص
+  // ٧٫٨٤». لا المحلّل يرى هذا ولا اختبارُ «الورقة تُبنى»: الورقة تُبنى
+  // سليمةً وتكذب.
+  group('النقص عن الحدّ الأدنى يُشتقّ لا يُقرأ', () {
+    test('حقلُ الخادم يُخالف المطبوع فيُهمَل', () {
+      final g = _group(minimum: 50, meetsMinimum: false, missing: 7.84);
+      expect(g.total, 50000); // ١٠ × ٥٠٠٠ من العيّنة الافتراضية
+      expect(g.missingAmount, 7.84, reason: 'حقل الخادم كما وصل');
+      expect(g.shortfall, 0, reason: 'بُلِغ الحدّ فعلياً — فلا نقص يُطبع');
+    });
+
+    test('النقص = الحدّ ناقص المجموع', () {
+      expect(cartShortfall(minimum: 50, total: 49.92), closeTo(0.08, 1e-9));
+    });
+
+    test('بلا حدٍّ أو ببلوغه: صفر', () {
+      expect(cartShortfall(minimum: null, total: 10), 0);
+      expect(cartShortfall(minimum: 0, total: 10), 0);
+      expect(cartShortfall(minimum: 50, total: 50), 0);
+      expect(cartShortfall(minimum: 50, total: 80), 0);
+    });
+  });
 }

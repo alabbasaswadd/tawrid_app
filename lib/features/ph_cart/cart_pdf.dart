@@ -34,6 +34,7 @@ Future<Uint8List> buildCartGroupPdf({
   required DateTime date,
 }) async {
   final theme = await PdfFonts.theme();
+  final logo = await PdfLogo.image();
   final doc = pw.Document();
 
   final currency = group.currency;
@@ -51,6 +52,15 @@ Future<Uint8List> buildCartGroupPdf({
   final units = group.items.map((i) => i.unit).toSet();
   final sharedUnit = units.length == 1 ? units.first : null;
 
+  /// النقص عن الحدّ الأدنى — يُشتقّ من رقمَي الورقة نفسها: الحدّ المطبوع
+  /// في الملاحظات والمجموع المطبوع تحت الجدول. و`group.missingAmount`
+  /// لا يُقرأ هنا: يصل من الخادم محسوباً وقتَ جلب السلّة وعلى أساسه هو
+  /// (قد يكون قيمة البضاعة قبل الخصم)، بينما الشاشة تُعيد حسابه محلياً
+  /// عند كل تغيير كمية. فكانت الورقة تطبع «الحدّ ٥٠» و«المجموع ٤٩٫٩٢»
+  /// ثم «ينقص ٧٫٨٤» — ثلاثةُ أرقامٍ لا يصدّق بعضها بعضاً أمام قارئها.
+  final minimum = group.minimumOrderAmount;
+  final shortfall = group.shortfall;
+
   doc.addPage(
     pw.MultiPage(
       textDirection: pw.TextDirection.rtl,
@@ -61,6 +71,7 @@ Future<Uint8List> buildCartGroupPdf({
       build: (ctx) => [
         // ── الرأس: المستودع ───────────────────────────────────────────
         PdfTheme.header(
+          logo: logo,
           title: group.warehouseName,
           city: group.city.isEmpty
               ? (group.governorate.isEmpty ? null : group.governorate)
@@ -99,26 +110,33 @@ Future<Uint8List> buildCartGroupPdf({
         // الدواء أوّلاً كما يُقرأ: الاسم هو مفتاح السطر، وما بعده أرقامٌ
         // تُسنَد إليه. والبونص عمودان لا واحد — الكمية المجانية شيء
         // وقيمتها شيءٌ آخر، ودمجهما يُخفي أحدهما.
+        //
+        // الأعمدة مكتوبةٌ معكوسةً عمداً — آخرُ عنصرٍ في المصفوفة هو أوّل
+        // ما يُقرأ: `pw.Table` في حزمة pdf لا يعرف الاتجاه (لا ذكر له في
+        // `table.dart`) فيرصف يساراً مهما كان `textDirection` الصفحة.
+        // وصفُّ المجاميع تحته `pw.Row` — وهذا يحترم الاتجاه وينقلب. فكان
+        // الجدول يبدأ بالدواء يساراً والمجاميعُ تبدأ بالمجموع يميناً،
+        // فلا يقع رقمٌ تحت عموده.
         pw.TableHelper.fromTextArray(
           headers: [
-            'الدواء',
-            'الوحدة',
-            'سعر الوحدة\n($tag)',
-            'الكمية',
-            'البونص\n(مجاناً)',
-            'قيمة البونص\n($tag)',
             'الإجمالي\n($tag)',
+            'قيمة البونص\n($tag)',
+            'البونص\n(مجاناً)',
+            'الكمية',
+            'سعر الوحدة\n($tag)',
+            'الوحدة',
+            'الدواء',
           ],
           data: group.items.map((i) {
             final bonus = _bonusValueOf(i);
             return [
-              i.medicineName,
-              i.unit,
-              formatAmount(i.unitPrice, currency),
-              formatQuantity(i.quantity),
-              i.freeQuantity > 0 ? '+${formatQuantity(i.freeQuantity)}' : '—',
-              bonus > 0 ? formatAmount(bonus, currency) : '—',
               formatAmount(i.lineTotal, currency),
+              bonus > 0 ? formatAmount(bonus, currency) : '—',
+              i.freeQuantity > 0 ? '+${formatQuantity(i.freeQuantity)}' : '—',
+              formatQuantity(i.quantity),
+              formatAmount(i.unitPrice, currency),
+              i.unit,
+              i.medicineName,
             ];
           }).toList(),
           headerStyle: pw.TextStyle(
@@ -130,18 +148,18 @@ Future<Uint8List> buildCartGroupPdf({
           cellAlignment: pw.Alignment.center,
           // اسم الدواء وحده يُحاذى إلى بداية القراءة: توسيطُ نصٍّ طويل
           // بجانب أرقامٍ موسّطة يُضيّع أوّل الاسم على العين.
-          cellAlignments: {0: pw.Alignment.centerRight},
+          cellAlignments: {6: pw.Alignment.centerRight},
           cellStyle: const pw.TextStyle(fontSize: 10),
           oddRowDecoration: const pw.BoxDecoration(color: PdfTheme.rowAlt),
           border: pw.TableBorder.all(color: PdfTheme.brandLight, width: 0.5),
           columnWidths: {
-            0: const pw.FlexColumnWidth(3.2),
-            1: const pw.FlexColumnWidth(1),
-            2: const pw.FlexColumnWidth(1.4),
+            0: const pw.FlexColumnWidth(1.5),
+            1: const pw.FlexColumnWidth(1.3),
+            2: const pw.FlexColumnWidth(1),
             3: const pw.FixedColumnWidth(42),
-            4: const pw.FlexColumnWidth(1),
-            5: const pw.FlexColumnWidth(1.3),
-            6: const pw.FlexColumnWidth(1.5),
+            4: const pw.FlexColumnWidth(1.4),
+            5: const pw.FlexColumnWidth(1),
+            6: const pw.FlexColumnWidth(3.2),
           },
         ),
 
@@ -223,16 +241,17 @@ Future<Uint8List> buildCartGroupPdf({
                     _note('هذه مسوّدة من السلّة ولم تُنشأ بها طلبية بعد.'),
                     _note('الأسعار مجمَّدة وقت إضافة الصنف إلى السلّة.'),
                     _note('البونص يتبع الكمية — تغييرها يغيّره.'),
-                    if (group.minimumOrderAmount != null)
+                    if (minimum != null)
                       _note(
                         'الحدّ الأدنى لطلبية هذا المستودع: '
-                        '${formatMoneyWith(group.minimumOrderAmount!, currency)}.',
+                        '${formatMoneyWith(minimum, currency)}.',
                       ),
-                    if (!group.meetsMinimum && group.missingAmount > 0)
+                    // العاقبة مكتوبةٌ مع النقص: الزرّ معطَّلٌ في الشاشة
+                    // دونه، وقارئُ الورقة لا يرى الزرّ.
+                    if (shortfall > 0)
                       _note(
-                        'ينقص المبلغ '
-                        '${formatMoneyWith(group.missingAmount, currency)} '
-                        'لبلوغ الحدّ الأدنى.',
+                        'ينقص ${formatMoneyWith(shortfall, currency)} '
+                        'لبلوغ الحدّ الأدنى — ولا تُنشأ الطلبية قبل بلوغه.',
                       ),
                   ],
                 ),

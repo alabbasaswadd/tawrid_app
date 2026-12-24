@@ -28,3 +28,23 @@ abstract final class PdfFonts {
     bold: pw.Font.ttf(await rootBundle.load('assets/fonts/Cairo-Bold.ttf')),
   );
 }
+
+// شعار العلامة في رأس كل ورقة — الصورة نفسها التي تُقلع بها الشاشة، لا
+// نصّاً في مربّع. يُحمَّل ويُفَكّ مرّةً واحدة لكل تشغيل كالخطّ تماماً.
+abstract final class PdfLogo {
+  static Future<pw.MemoryImage>? _pending;
+
+  static Future<pw.MemoryImage> image() async {
+    final pending = _pending ??= _load();
+    try {
+      return await pending;
+    } catch (_) {
+      _pending = null;
+      rethrow;
+    }
+  }
+
+  static Future<pw.MemoryImage> _load() async => pw.MemoryImage(
+    (await rootBundle.load('assets/images/logo.png')).buffer.asUint8List(),
+  );
+}

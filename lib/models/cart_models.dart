@@ -113,6 +113,15 @@ class CartItem {
   }
 }
 
+/// النقص عن حدّ المستودع الأدنى: صفرٌ حين لا حدَّ أو حين بُلِغ.
+///
+/// تعريفٌ واحد تقرأ منه الشاشة والورقة معاً، فلا تقول إحداهما رقماً
+/// وتقول الأخرى غيره.
+double cartShortfall({required double? minimum, required double total}) =>
+    (minimum == null || minimum <= 0)
+    ? 0
+    : (minimum - total).clamp(0.0, double.infinity);
+
 class CartWarehouseGroup {
   final String supplyWarehouseId;
   final String warehouseName;
@@ -127,6 +136,17 @@ class CartWarehouseGroup {
   /// زر «إتمام طلبية هذا المستودع» يُعطَّل حين تكون false.
   final bool meetsMinimum;
   final double missingAmount;
+
+  /// النقص عن الحدّ الأدنى مشتقّاً من `minimumOrderAmount` و`total` معاً.
+  ///
+  /// يُستعمل حيث يُعرض الرقمان الآخران بجانبه — ورقةُ السلّة تطبع الحدّ
+  /// والمجموع ثم النقص، فأيّ خلافٍ بينها تناقضٌ يراه القارئ. و
+  /// `missingAmount` الآتي من الخادم محسوبٌ وقتَ جلب السلّة وعلى أساسه
+  /// هو، فيَشيخ مع أوّل تغيير كمية (الشاشة تُعيد حسابه محلياً لهذا).
+  double get shortfall => cartShortfall(
+    minimum: minimumOrderAmount,
+    total: total,
+  );
 
   /// عملة هذه المجموعة = عملة تسعير مستودعها. موحَّدة داخل المجموعة
   /// بالبناء: كل أسعار المستودع بعملة واحدة.

@@ -23,20 +23,28 @@ abstract final class PdfTheme {
     vertical: 32,
   );
 
-  /// رأس الورقة: هوية الجهة في بداية القراءة ومربّع «توريد» في نهايتها.
+  /// رأس الورقة: شعار توريد في بداية القراءة (يمين الورقة) وهوية الجهة
+  /// بعده. يُمرَّر الشعار مُحمَّلاً — `PdfLogo.image()` — لأن البناء هنا
+  /// متزامنٌ وقراءةُ الأصل ليست كذلك.
   static pw.Widget header({
     required String title,
+    required pw.ImageProvider logo,
     String? subtitle,
     String? city,
     String? phone,
   }) => pw.Column(
     children: [
+      // الشعار أوّلاً: `pw.Row` يحترم اتجاه الصفحة (RTL) فيضع أوّل ابنٍ في
+      // بداية القراءة — يمين الورقة. والاسم بعده يسارَه، ملتصقاً به
+      // (`CrossAxisAlignment.start` في عمودٍ RTL = اليمين).
       pw.Row(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
+          pw.Image(logo, height: 54),
+          pw.SizedBox(width: 14),
           pw.Expanded(
             child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
                   title,
@@ -68,22 +76,6 @@ abstract final class PdfTheme {
                   ),
                 ],
               ],
-            ),
-          ),
-          pw.SizedBox(width: 16),
-          pw.Container(
-            padding: const pw.EdgeInsets.all(10),
-            decoration: pw.BoxDecoration(
-              color: brand,
-              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(10)),
-            ),
-            child: pw.Text(
-              'توريد',
-              style: pw.TextStyle(
-                fontSize: 18,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColors.white,
-              ),
             ),
           ),
         ],

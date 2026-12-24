@@ -34,6 +34,7 @@ Future<Uint8List> buildOrderInvoicePdf({
   required InvoiceSide side,
 }) async {
   final theme = await PdfFonts.theme();
+  final logo = await PdfLogo.image();
   final doc = pw.Document();
 
   // عملة الفاتورة من الطلبية نفسها — فاتورةٌ بالدولار كانت تُطبع موسومةً
@@ -59,6 +60,7 @@ Future<Uint8List> buildOrderInvoicePdf({
       footer: PdfTheme.pageNumber,
       build: (ctx) => [
         PdfTheme.header(
+          logo: logo,
           title: order.warehouseName,
           subtitle: 'فاتورة توريد رسمية',
           city: order.warehouseCity.isEmpty
@@ -102,14 +104,17 @@ Future<Uint8List> buildOrderInvoicePdf({
         pw.SizedBox(height: 14),
 
         // ── جدول الأصناف ─────────────────────────────────────────────────
+        // معكوسٌ عمداً: آخرُ عمودٍ في المصفوفة أوّلُ ما يُقرأ. `pw.Table`
+        // لا يعرف الاتجاه فيرصف يساراً، وصفُّ المجموع تحته `pw.Row` يحترمه
+        // فينقلب — فلا يحاذي المجموعُ عمودَه إلا بعكس الجدول.
         pw.TableHelper.fromTextArray(
           headers: [
-            '#',
-            'الصنف',
-            'السعر ($tag)',
-            'العدد',
-            'الإجمالي ($tag)',
             'البونص ($tag)',
+            'الإجمالي ($tag)',
+            'العدد',
+            'السعر ($tag)',
+            'الصنف',
+            '#',
           ],
           data: order.items.asMap().entries.map((e) {
             final i = e.value;
@@ -118,16 +123,16 @@ Future<Uint8List> buildOrderInvoicePdf({
                 ? 0.0
                 : orderFreeUnitsOf(i) * i.agreedUnitPrice!;
             return [
-              '${e.key + 1}',
-              i.medicineName,
-              i.agreedUnitPrice == null
-                  ? '—'
-                  : formatAmount(i.agreedUnitPrice!, currency),
-              formatQuantity(i.quantity),
+              bonusVal > 0 ? formatAmount(bonusVal, currency) : '0',
               i.agreedUnitPrice == null
                   ? '—'
                   : formatAmount(lineTotal, currency),
-              bonusVal > 0 ? formatAmount(bonusVal, currency) : '0',
+              formatQuantity(i.quantity),
+              i.agreedUnitPrice == null
+                  ? '—'
+                  : formatAmount(i.agreedUnitPrice!, currency),
+              i.medicineName,
+              '${e.key + 1}',
             ];
           }).toList(),
           headerStyle: pw.TextStyle(
@@ -141,12 +146,12 @@ Future<Uint8List> buildOrderInvoicePdf({
           oddRowDecoration: const pw.BoxDecoration(color: PdfTheme.rowAlt),
           border: pw.TableBorder.all(color: PdfTheme.brandLight, width: 0.5),
           columnWidths: {
-            0: const pw.FixedColumnWidth(28),
-            1: const pw.FlexColumnWidth(3),
-            2: const pw.FlexColumnWidth(1.4),
-            3: const pw.FixedColumnWidth(38),
-            4: const pw.FlexColumnWidth(1.4),
-            5: const pw.FlexColumnWidth(1.2),
+            0: const pw.FlexColumnWidth(1.2),
+            1: const pw.FlexColumnWidth(1.4),
+            2: const pw.FixedColumnWidth(38),
+            3: const pw.FlexColumnWidth(1.4),
+            4: const pw.FlexColumnWidth(3),
+            5: const pw.FixedColumnWidth(28),
           },
         ),
 
@@ -279,14 +284,15 @@ Future<Uint8List> buildOrderInvoicePdf({
           ),
           pw.SizedBox(height: 6),
           pw.TableHelper.fromTextArray(
-            headers: ['الحالة السابقة', 'الحالة الجديدة', 'بواسطة', 'التاريخ'],
+            // معكوسٌ كجدول الأصناف: «الحالة السابقة» أوّل ما يُقرأ يميناً.
+            headers: ['التاريخ', 'بواسطة', 'الحالة الجديدة', 'الحالة السابقة'],
             data: history
                 .map(
                   (h) => [
-                    h.oldStatus.label,
-                    h.newStatus.label,
-                    h.changedByName,
                     h.changedAt.toLocal().toString().substring(0, 16),
+                    h.changedByName,
+                    h.newStatus.label,
+                    h.oldStatus.label,
                   ],
                 )
                 .toList(),
