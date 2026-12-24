@@ -26,6 +26,7 @@ abstract final class PdfTheme {
   /// رأس الورقة: هوية الجهة في بداية القراءة ومربّع «توريد» في نهايتها.
   static pw.Widget header({
     required String title,
+    String? subtitle,
     String? city,
     String? phone,
   }) => pw.Column(
@@ -45,16 +46,26 @@ abstract final class PdfTheme {
                     color: brand,
                   ),
                 ),
+                if (subtitle != null && subtitle.isNotEmpty) ...[
+                  pw.SizedBox(height: 2),
+                  pw.Text(
+                    subtitle,
+                    style: pw.TextStyle(fontSize: 13, color: brand),
+                  ),
+                ],
                 if (city != null && city.isNotEmpty) ...[
                   pw.SizedBox(height: 4),
                   pw.Text(
                     city,
-                    style: pw.TextStyle(fontSize: 13, color: brand),
+                    style: const pw.TextStyle(fontSize: 11, color: grey),
                   ),
                 ],
                 if (phone != null && phone.isNotEmpty) ...[
                   pw.SizedBox(height: 2),
-                  pw.Text(phone, style: const pw.TextStyle(fontSize: 12)),
+                  pw.Text(
+                    phone,
+                    style: const pw.TextStyle(fontSize: 11, color: grey),
+                  ),
                 ],
               ],
             ),
@@ -142,7 +153,7 @@ abstract final class PdfTheme {
 
   /// الشريط الختامي — يُثبّت مصدر الورقة.
   static pw.Widget originBanner([
-    String text = 'صدرت عبر منصة توريد الالكترونية',
+    String text = 'صدرت عبر منصة توريد الإلكترونية',
   ]) => pw.Container(
     width: double.infinity,
     decoration: pw.BoxDecoration(

@@ -63,6 +63,9 @@ abstract final class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: bg,
+      // العائلة على الثيم كذلك: الدرجات الثلاث التي لا يُعرّفها المقياس
+      // (displaySmall و headlineLarge/Medium) ترثها من هنا.
+      fontFamily: AppTypography.family,
       textTheme: textTheme,
       primaryTextTheme: textTheme,
       extensions: [tokens],

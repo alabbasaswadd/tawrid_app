@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 
 import 'package:tawrid_app/models/cart_models.dart';
+import 'package:tawrid_app/shared/pdf/pdf_fonts.dart';
 import 'package:tawrid_app/shared/pdf/pdf_theme.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 
@@ -33,8 +33,7 @@ Future<Uint8List> buildCartGroupPdf({
   required String pharmacyName,
   required DateTime date,
 }) async {
-  final base = await PdfGoogleFonts.cairoRegular();
-  final bold = await PdfGoogleFonts.cairoBold();
+  final theme = await PdfFonts.theme();
   final doc = pw.Document();
 
   final currency = group.currency;
@@ -55,7 +54,7 @@ Future<Uint8List> buildCartGroupPdf({
   doc.addPage(
     pw.MultiPage(
       textDirection: pw.TextDirection.rtl,
-      theme: pw.ThemeData.withFont(base: base, bold: bold),
+      theme: theme,
       pageFormat: PdfPageFormat.a4,
       margin: PdfTheme.pageMargin,
       footer: PdfTheme.pageNumber,

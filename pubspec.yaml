@@ -28,9 +28,6 @@ dependencies:
   shared_preferences: ^2.3.0
   flutter_secure_storage: ^9.2.2
 
-  # Font
-  google_fonts: ^6.2.1
-
   # أيقونات نظام التصميم (SVG من Figma)
   flutter_svg: ^2.0.10
 
@@ -84,3 +81,17 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+
+  # خطّ التطبيق والورق معاً — مُضمَّن في الحزمة لا يُجلب من الشبكة.
+  # الرخصة في assets/fonts/OFL.txt.
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Cairo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Cairo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Cairo-Bold.ttf
+          weight: 700

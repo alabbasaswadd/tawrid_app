@@ -9,6 +9,7 @@ import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
+import 'package:tawrid_app/shared/pdf/pdf_fonts.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
 import 'package:tawrid_app/shared/widgets/status_chip.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
@@ -312,8 +313,7 @@ class _ItemCard extends StatelessWidget {
 
 // ── توليد PDF (عربي RTL بخط Cairo) ──────────────────────────────────────
 Future<Uint8List> _buildPdf(SalesOfferDetail offer) async {
-  final base = await PdfGoogleFonts.cairoRegular();
-  final bold = await PdfGoogleFonts.cairoBold();
+  final theme = await PdfFonts.theme();
   final doc = pw.Document();
 
   final rows = offer.items
@@ -328,7 +328,7 @@ Future<Uint8List> _buildPdf(SalesOfferDetail offer) async {
 
   doc.addPage(pw.MultiPage(
     textDirection: pw.TextDirection.rtl,
-    theme: pw.ThemeData.withFont(base: base, bold: bold),
+    theme: theme,
     margin: const pw.EdgeInsets.all(28),
     build: (ctx) => [
       pw.Text(offer.title, style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),

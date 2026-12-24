@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 // مقياس نصّي واحد — المصدر الوحيد للخطوط، مطابق للتدرّج الطباعي في Figma
 // (الهوية · الخطوط والمقاسات — خط Cairo) مع زيادة ٢px على كل مستوى:
@@ -23,12 +22,18 @@ import 'package:google_fonts/google_fonts.dart';
 // وحين كان نصفُ المقياس w700 وأخفُّه w500 لم يعد العريض يعني «مهم» بل
 // صار النسيجَ الافتراضي.
 abstract final class AppTypography {
+  /// اسم العائلة كما هو مُعلَن في pubspec — الخطّ مُضمَّن في الحزمة
+  /// (assets/fonts) لا يُجلب من الشبكة: التطبيق يقلع بخطّه ولو بلا
+  /// اتصال، والورق يُصدَّر كذلك.
+  static const family = 'Cairo';
+
   static TextStyle _cairo({
     required double size,
     required FontWeight weight,
     required double lineHeight,
     required Color color,
-  }) => GoogleFonts.cairo(
+  }) => TextStyle(
+    fontFamily: family,
     fontSize: size,
     fontWeight: weight,
     height: lineHeight / size,
@@ -48,7 +53,7 @@ abstract final class AppTypography {
   static TextTheme textTheme(ColorScheme scheme) {
     final primary = scheme.onSurface;
     final secondary = scheme.onSurfaceVariant;
-    final base = GoogleFonts.cairoTextTheme(const TextTheme());
+    const base = TextTheme();
 
     return base.copyWith(
       // مشتقّان أكبر من المقياس — لشاشات البداية والعناوين الضخمة فقط.

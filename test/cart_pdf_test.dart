@@ -7,8 +7,8 @@ import 'package:tawrid_app/models/cart_models.dart';
 // زاد عن رؤوس الجدول — كلّها تظهر وقت التوليد وحده، وغالباً في يد صيدليّ
 // ضغط «تصدير» فرأى رسالة خطأ.
 //
-// ملاحظة: التوليد يجلب خطّ Cairo من الشبكة (PdfGoogleFonts)، فهذه
-// الاختبارات تحتاج اتصالاً. وهذا بذاته قيدٌ على الميزة لا على الاختبار.
+// الخطّ من أصول الحزمة (`PdfFonts`)، فلا هذه الاختبارات تحتاج اتصالاً
+// ولا التصديرُ في يد الصيدليّ.
 
 CartItem _item({
   String name = 'باراسيتامول ٥٠٠ ملغ',
@@ -62,6 +62,9 @@ Future<void> _expectValidPdf(CartWarehouseGroup group) async {
 }
 
 void main() {
+  // الخطّ يُقرأ من أصول الحزمة عبر rootBundle، وهي تحتاج ربطاً مُهيَّأً.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('ورقة سلّة المستودع تُبنى', () {
     test('صنفٌ واحد بلا بونص', () => _expectValidPdf(_group()));
 

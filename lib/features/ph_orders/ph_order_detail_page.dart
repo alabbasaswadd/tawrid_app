@@ -1,11 +1,7 @@
-import 'dart:typed_data';
-
 import 'package:tawrid_app/features/ph_orders/ph_edit_order_page.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
@@ -13,6 +9,7 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/supply_order_models.dart';
 import 'package:tawrid_app/repositories/supply_order_repository.dart';
+import 'package:tawrid_app/shared/pdf/order_invoice_pdf.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
@@ -111,7 +108,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
   // أُنشئت قبل الشرائح — وحسابها هنا لا يُعاد لئلّا يخالف ما اتُّفق عليه.
   double get _freeUnits {
     final items = _order?.items ?? const <SupplyOrderItem>[];
-    return items.fold<double>(0, (sum, i) => sum + _freeUnitsOf(i));
+    return items.fold<double>(0, (sum, i) => sum + orderFreeUnitsOf(i));
   }
 
   /// متى بلغت الطلبية هذه الحالة، إن سجّلها الخادم.
@@ -186,7 +183,12 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
     if (order == null) return;
     setState(() => _sharing = true);
     try {
-      final bytes = await _buildOrderPdf(order, _history, _total, _freeUnits);
+      final bytes = await buildOrderInvoicePdf(
+        order: order,
+        history: _history,
+        total: _total,
+        side: InvoiceSide.pharmacy,
+      );
       await Printing.sharePdf(
           bytes: bytes, filename: 'طلبية-${order.orderNumber}.pdf');
     } catch (e) {
@@ -260,7 +262,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
                 _OrderItemRow(
                   item: order.items[idx],
                   currency: _currency,
-                  freeUnits: _freeUnitsOf(order.items[idx]),
+                  freeUnits: orderFreeUnitsOf(order.items[idx]),
                 ),
               ],
               const SizedBox(height: AppSpacing.sm),
@@ -728,388 +730,4 @@ class _OrderItemRow extends StatelessWidget {
       ],
     );
   }
-}
-
-// ── توليد PDF للطلبية (تصميم فاتورة رسمية RTL بخط Cairo) ───────────────
-/// الكمية المجانية لصنف طلبية: المحسوبة من الخادم إن وُجدت، وإلا
-/// المشتقّة من النسبة القديمة. تعريفٌ واحد تستعمله الشاشة والفاتورة معاً.
-double _freeUnitsOf(SupplyOrderItem i) => i.freeQuantity > 0
-    ? i.freeQuantity
-    : i.quantity * ((i.bonusPercentage ?? 0) / 100);
-
-Future<Uint8List> _buildOrderPdf(
-  SupplyOrderDetail order,
-  List<StatusHistoryItem> history,
-  double total,
-  double freeUnits,
-) async {
-  final base = await PdfGoogleFonts.cairoRegular();
-  final bold = await PdfGoogleFonts.cairoBold();
-  final doc = pw.Document();
-
-  const brand = PdfColor.fromInt(0xFF042623);
-  const brandLight = PdfColor.fromInt(0xFFE2EDEB);
-  const rowAlt = PdfColor.fromInt(0xFFF4F7F7);
-  const grey = PdfColors.grey700;
-
-  final dateStr = order.createdOn.toLocal().toString().split(' ').first;
-
-  // عملة الفاتورة من الطلبية نفسها — فاتورةٌ بالدولار كانت تُطبع أرقامها
-  // مبتورةً وموسومةً «ل.س» قبل أن تحمل الطلبية عملتها.
-  final currency = order.currency;
-  final currencyTag = currencySymbol(currency);
-
-  // قيمة البونص = الكمية المجانية × سعر الوحدة. الكمية تأتي محسوبةً من
-  // الخادم (شرائح مركَّبة)، وتُشتقّ من النسبة للطلبيات التي سبقت الشرائح.
-  double totalBonus = 0;
-  for (final i in order.items) {
-    if (i.agreedUnitPrice == null) continue;
-    totalBonus += _freeUnitsOf(i) * i.agreedUnitPrice!;
-  }
-  final netAmount = total - totalBonus;
-
-  doc.addPage(
-    pw.MultiPage(
-      textDirection: pw.TextDirection.rtl,
-      theme: pw.ThemeData.withFont(base: base, bold: bold),
-      pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.symmetric(horizontal: 32, vertical: 32),
-      footer: (ctx) => pw.Align(
-        alignment: pw.Alignment.center,
-        child: pw.Text(
-          'صفحة ${ctx.pageNumber} من ${ctx.pagesCount}',
-          style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
-        ),
-      ),
-      build: (ctx) => [
-        // ── رأس الفاتورة ──────────────────────────────────────────────────
-        pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            // معلومات المستودع (يمين)
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text(
-                    order.warehouseName,
-                    style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold, color: brand),
-                  ),
-                  pw.SizedBox(height: 4),
-                  if (order.warehouseCity.isNotEmpty)
-                    pw.Text('مدينة ${order.warehouseCity}',
-                        style: pw.TextStyle(fontSize: 13, color: brand)),
-                  pw.SizedBox(height: 2),
-                  if (order.warehousePhone.isNotEmpty)
-                    pw.Text('📞 ${order.warehousePhone}',
-                        style: const pw.TextStyle(fontSize: 12)),
-                ],
-              ),
-            ),
-            pw.SizedBox(width: 16),
-            // شعار توريد (يسار)
-            pw.Container(
-              padding: const pw.EdgeInsets.all(10),
-              decoration: pw.BoxDecoration(
-                color: brand,
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(10)),
-              ),
-              child: pw.Text(
-                'توريد',
-                style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-              ),
-            ),
-          ],
-        ),
-
-        pw.SizedBox(height: 12),
-        pw.Divider(color: brand, thickness: 1.5),
-        pw.SizedBox(height: 10),
-
-        // ── بيانات الفاتورة والعميل ───────────────────────────────────────
-        pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            // يسار: اسم العميل وطريقة الدفع
-            pw.Expanded(
-              child: pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.RichText(
-                    text: pw.TextSpan(children: [
-                      pw.TextSpan(text: 'اسم العميل:  ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
-                      pw.TextSpan(text: order.pharmacyName ?? '—', style: const pw.TextStyle(fontSize: 11)),
-                    ]),
-                  ),
-                  pw.SizedBox(height: 4),
-                  pw.RichText(
-                    text: pw.TextSpan(children: [
-                      pw.TextSpan(text: 'طريقة الدفع:  ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
-                      pw.TextSpan(text: 'آجل', style: const pw.TextStyle(fontSize: 11)),
-                    ]),
-                  ),
-                ],
-              ),
-            ),
-            pw.SizedBox(width: 24),
-            // يمين: رقم الطلبية والتاريخ
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.RichText(
-                  text: pw.TextSpan(children: [
-                    pw.TextSpan(text: 'رقم الطلبية:  ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
-                    pw.TextSpan(text: order.orderNumber, style: const pw.TextStyle(fontSize: 11)),
-                  ]),
-                ),
-                pw.SizedBox(height: 4),
-                pw.RichText(
-                  text: pw.TextSpan(children: [
-                    pw.TextSpan(text: 'التاريخ:  ', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
-                    pw.TextSpan(text: dateStr, style: const pw.TextStyle(fontSize: 11)),
-                  ]),
-                ),
-              ],
-            ),
-          ],
-        ),
-
-        pw.SizedBox(height: 14),
-
-        // ── جدول الأصناف ─────────────────────────────────────────────────
-        pw.TableHelper.fromTextArray(
-          headers: [
-            'التسلسل',
-            'الصنف',
-            'السعر الفردي\n($currencyTag)',
-            'العدد',
-            'السعر الإجمالي\n($currencyTag)',
-            'البونص\n($currencyTag)',
-          ],
-          data: order.items.asMap().entries.map((e) {
-            final idx = e.key + 1;
-            final i = e.value;
-            final lineTotal = (i.agreedUnitPrice ?? 0) * i.quantity;
-            final bonusVal = i.agreedUnitPrice == null
-                ? 0.0
-                : _freeUnitsOf(i) * i.agreedUnitPrice!;
-            return [
-              '$idx',
-              i.medicineName,
-              i.agreedUnitPrice == null
-                  ? '—'
-                  : formatAmount(i.agreedUnitPrice!, currency),
-              formatQuantity(i.quantity),
-              i.agreedUnitPrice == null ? '—' : formatAmount(lineTotal, currency),
-              bonusVal > 0 ? formatAmount(bonusVal, currency) : '0',
-            ];
-          }).toList(),
-          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 10),
-          headerDecoration: const pw.BoxDecoration(color: brand),
-          cellAlignment: pw.Alignment.center,
-          cellStyle: const pw.TextStyle(fontSize: 10),
-          oddRowDecoration: const pw.BoxDecoration(color: rowAlt),
-          border: pw.TableBorder.all(color: brandLight, width: 0.5),
-          columnWidths: {
-            0: const pw.FixedColumnWidth(32),
-            1: const pw.FlexColumnWidth(3),
-            2: const pw.FlexColumnWidth(1.4),
-            3: const pw.FixedColumnWidth(40),
-            4: const pw.FlexColumnWidth(1.4),
-            5: const pw.FlexColumnWidth(1.2),
-          },
-        ),
-
-        // صف المجموع الكلي
-        pw.Container(
-          decoration: const pw.BoxDecoration(color: brandLight),
-          padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: pw.Row(
-            children: [
-              pw.Expanded(
-                flex: 5,
-                child: pw.Text('المجموع الكلي',
-                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
-                    textAlign: pw.TextAlign.right),
-              ),
-              pw.SizedBox(width: 4),
-              pw.Expanded(
-                flex: 1,
-                child: pw.Text(formatAmount(total, currency),
-                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
-                    textAlign: pw.TextAlign.center),
-              ),
-              pw.Expanded(
-                flex: 1,
-                child: pw.Text(
-                    totalBonus > 0 ? formatAmount(totalBonus, currency) : '0',
-                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
-                    textAlign: pw.TextAlign.center),
-              ),
-            ],
-          ),
-        ),
-
-        pw.SizedBox(height: 16),
-
-        // ── ملخص المبالغ + الملاحظات ──────────────────────────────────────
-        pw.Row(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            // ملاحظات (يسار)
-            pw.Expanded(
-              flex: 5,
-              child: pw.Container(
-                padding: const pw.EdgeInsets.all(10),
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: brandLight, width: 1),
-                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
-                ),
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text('ملاحظات:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
-                    pw.SizedBox(height: 6),
-                    pw.Text('- الأسعار شاملة الضريبة.', style: const pw.TextStyle(fontSize: 10, color: grey)),
-                    pw.Text('- يُمنع إعادة الصرف إلا بموافقة خطية.', style: const pw.TextStyle(fontSize: 10, color: grey)),
-                    pw.Text('- يُرجى التأكد من مطابقة الأصناف عند الاستلام.', style: const pw.TextStyle(fontSize: 10, color: grey)),
-                    if (order.notes != null && order.notes!.isNotEmpty)
-                      pw.Text('- ${order.notes}', style: const pw.TextStyle(fontSize: 10, color: grey)),
-                  ],
-                ),
-              ),
-            ),
-            pw.SizedBox(width: 12),
-            // ملخص المبالغ (يمين)
-            pw.Expanded(
-              flex: 4,
-              child: pw.Container(
-                decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: brandLight, width: 1),
-                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
-                ),
-                child: pw.Column(
-                  children: [
-                    _pdfSummaryRow('إجمالي المبلغ قبل الحسم والبونص',
-                        formatMoneyWith(total, currency), base, bold,
-                        isHeader: false),
-                    pw.Divider(color: brandLight, thickness: 0.5),
-                    _pdfSummaryRow('إجمالي الحسم', '0', base, bold),
-                    pw.Divider(color: brandLight, thickness: 0.5),
-                    _pdfSummaryRow(
-                        'إجمالي البونص',
-                        totalBonus > 0
-                            ? formatMoneyWith(totalBonus, currency)
-                            : '0',
-                        base,
-                        bold),
-                    pw.Divider(color: brand, thickness: 1),
-                    _pdfSummaryRow('المبلغ المستحق',
-                        formatMoneyWith(netAmount, currency), base, bold,
-                        isHeader: true),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        pw.SizedBox(height: 20),
-
-        // ── التوقيعات ─────────────────────────────────────────────────────
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text('مدير المستودع', style: const pw.TextStyle(fontSize: 11, color: grey)),
-                pw.SizedBox(height: 20),
-                pw.Container(width: 100, height: 1, color: grey),
-              ],
-            ),
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Text('مع تحياتنا', style: const pw.TextStyle(fontSize: 11, color: grey)),
-                pw.SizedBox(height: 4),
-                pw.Text(order.warehouseName,
-                    style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
-                if (order.warehouseCity.isNotEmpty)
-                  pw.Text('مدينة ${order.warehouseCity}',
-                      style: const pw.TextStyle(fontSize: 10, color: grey)),
-              ],
-            ),
-          ],
-        ),
-
-        pw.SizedBox(height: 20),
-
-        // ── سجل حالات الطلبية ─────────────────────────────────────────────
-        if (history.isNotEmpty) ...[
-          pw.Text('سجل حالات الطلبية',
-              style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: brand)),
-          pw.SizedBox(height: 6),
-          pw.TableHelper.fromTextArray(
-            headers: ['الحالة السابقة', 'الحالة الجديدة', 'بواسطة', 'التاريخ'],
-            data: history.map((h) => [
-              h.oldStatus.label,
-              h.newStatus.label,
-              h.changedByName,
-              h.changedAt.toLocal().toString().substring(0, 16),
-            ]).toList(),
-            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 9),
-            headerDecoration: const pw.BoxDecoration(color: brand),
-            cellStyle: const pw.TextStyle(fontSize: 9),
-            cellAlignment: pw.Alignment.center,
-            border: pw.TableBorder.all(color: brandLight, width: 0.5),
-          ),
-          pw.SizedBox(height: 20),
-        ],
-
-        // ── تذييل ─────────────────────────────────────────────────────────
-        pw.Container(
-          decoration: pw.BoxDecoration(
-            color: brandLight,
-            borderRadius: const pw.BorderRadius.all(pw.Radius.circular(8)),
-          ),
-          padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.center,
-            children: [
-              pw.Text(
-                'تم الشراء عبر منصة توريد الالكترونية',
-                style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold, color: brand),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  return doc.save();
-}
-
-pw.Widget _pdfSummaryRow(String label, String value, pw.Font base, pw.Font bold, {bool isHeader = false}) {
-  return pw.Padding(
-    padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    child: pw.Row(
-      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-      children: [
-        pw.Text(label,
-            style: pw.TextStyle(
-              fontSize: isHeader ? 11 : 10,
-              fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
-              color: isHeader ? const PdfColor.fromInt(0xFF042623) : PdfColors.grey700,
-            )),
-        pw.Text(value,
-            style: pw.TextStyle(
-              fontSize: isHeader ? 12 : 10,
-              fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
-              color: isHeader ? const PdfColor.fromInt(0xFF042623) : PdfColors.black,
-            )),
-      ],
-    ),
-  );
 }
