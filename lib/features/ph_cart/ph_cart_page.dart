@@ -35,11 +35,13 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
   /// معرّف المستودع الذي تُجهَّز ورقته الآن — يمنع ضغطتين متتاليتين.
   String? _exportingGroup;
 
-  /// معرّف السطر الجاري تعديل كميته — يمنع ضغطتين متلاحقتين على المنتقي.
-  String? _busyLine;
-
   /// كميات محلية مؤقتة أثناء استجابة الخادم — تُحدِّث الفاتورة فوراً.
   final Map<String, int> _localQuantities = {};
+
+  /// رحلة إرسال الكمية الجارية لكل سطر. الضغطات المتلاحقة على المنتقي لا
+  /// تُسقَط ولا تُعطِّله: تتراكم في [_localQuantities] وترسل الرحلةُ
+  /// القائمة آخرَ قيمة عند عودتها — فعشر ضغطات تكلّف رحلتين لا عشراً.
+  final Map<String, Future<void>> _qtySends = {};
 
   /// مرجع محفوظ مسبقاً — ref غير آمن داخل dispose().
   late final CartController _cartNotifier;
@@ -92,7 +94,7 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
         minimumOrderAmount: group.minimumOrderAmount,
         total: newTotal,
         meetsMinimum: min <= 0 || newTotal >= min,
-        missingAmount: min <= 0 ? 0 : (min - newTotal).clamp(0.0, double.infinity),
+        missingAmount: cartShortfall(minimum: min, total: newTotal),
         currency: group.currency,
         totalFreeQuantity: newItems.fold(0.0, (s, i) => s + i.freeQuantity),
         items: newItems,
@@ -107,23 +109,41 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
     );
   }
 
-  Future<void> _setQuantity(CartItem item, int value) async {
-    if (_busyLine != null) return;
-    setState(() {
-      _busyLine = item.id;
-      if (value > 0) _localQuantities[item.id] = value;
-    });
+  /// يعدّل كمية سطر تفاؤلياً: تُحدَّث الشاشة فوراً ويُضمَن أن رحلةً واحدة
+  /// لكل سطر تحمل آخر قيمة إلى الخادم.
+  Future<void> _setQuantity(CartItem item, int value) {
+    // الصفر المكتوب حذفٌ عند الخادم — فليمرّ من باب الحذف الصريح.
+    if (value <= 0) return _removeItem(item);
+    // لا قيمة محلية معلّقة والخادم على هذه القيمة أصلاً: لا شيء يُرسَل.
+    if (_localQuantities[item.id] == null && item.quantityInt == value) {
+      return Future.value();
+    }
+    if (_localQuantities[item.id] != value) {
+      setState(() => _localQuantities[item.id] = value);
+    }
+    return _qtySends[item.id] ??= _sendQuantity(item.id)
+        .whenComplete(() => _qtySends.remove(item.id));
+  }
+
+  /// يرسل كمية السطر [id] ويُعيد الإرسال ما دامت تغيّرت أثناء الرحلة،
+  /// فلا يصل الخادمَ إلا آخرُ ما استقرّ عليه الصيدلي.
+  Future<void> _sendQuantity(String id) async {
     try {
-      await _cartNotifier.setQuantity(item.id, value);
-    } catch (e) {
-      if (mounted) AppSnackbar.error(context, ApiException.from(e).message);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _busyLine = null;
-          _localQuantities.remove(item.id);
-        });
+      while (mounted) {
+        final target = _localQuantities[id];
+        if (target == null) return;
+        await _cartNotifier.setQuantity(id, target);
+        if (!mounted) return;
+        if (_localQuantities[id] == target) {
+          setState(() => _localQuantities.remove(id));
+          return;
+        }
       }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.error(context, ApiException.from(e).message);
+      // تعود الشاشة إلى آخر قيمة عند الخادم بدل رقمٍ لم يقبله.
+      setState(() => _localQuantities.remove(id));
     }
   }
 
@@ -234,6 +254,11 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
 
     setState(() => _checkingOut = group.supplyWarehouseId);
     try {
+      // كميات ما تزال في طريقها إلى الخادم تُستكمل أولاً — فتُنشأ الطلبية
+      // بما يراه الصيدلي على الشاشة لا بما سبق وصوله.
+      while (_qtySends.isNotEmpty) {
+        await Future.wait(_qtySends.values.toList());
+      }
       final result = await ref
           .read(cartProvider.notifier)
           .checkout(group.supplyWarehouseId);
@@ -332,7 +357,6 @@ class _PhCartPageState extends ConsumerState<PhCartPage> {
           _WarehouseGroupSection(
             group: cart.groups[i],
             checkingOut: _checkingOut == cart.groups[i].supplyWarehouseId,
-            busyLineId: _busyLine,
             onCheckout: () => _checkout(cart.groups[i]),
             onRemoveWarehouse: () => _removeWarehouse(cart.groups[i]),
             onExportPdf: () => _exportPdf(cart.groups[i]),
@@ -359,7 +383,6 @@ class _WarehouseGroupSection extends StatelessWidget {
   const _WarehouseGroupSection({
     required this.group,
     required this.checkingOut,
-    required this.busyLineId,
     required this.onCheckout,
     required this.onRemoveWarehouse,
     required this.onExportPdf,
@@ -372,7 +395,6 @@ class _WarehouseGroupSection extends StatelessWidget {
 
   final CartWarehouseGroup group;
   final bool checkingOut;
-  final String? busyLineId;
   final VoidCallback onCheckout;
   final VoidCallback onRemoveWarehouse;
   final VoidCallback onExportPdf;
@@ -404,7 +426,6 @@ class _WarehouseGroupSection extends StatelessWidget {
             onDismissed: (_) => onRemoveItem(group.items[i]),
             child: _CartItemCard(
               item: group.items[i],
-              busy: busyLineId == group.items[i].id,
               onQuantityChanged: (v) => onQuantityChanged(group.items[i], v),
               onLiveQuantityChanged: (v) => onLiveQuantityChanged(group.items[i], v),
             ),
@@ -504,13 +525,11 @@ class _WarehouseHeader extends StatelessWidget {
 class _CartItemCard extends StatelessWidget {
   const _CartItemCard({
     required this.item,
-    required this.busy,
     required this.onQuantityChanged,
     required this.onLiveQuantityChanged,
   });
 
   final CartItem item;
-  final bool busy;
   final ValueChanged<int> onQuantityChanged;
   final ValueChanged<int> onLiveQuantityChanged;
 
@@ -622,11 +641,11 @@ class _CartItemCard extends StatelessWidget {
                 const SizedBox.shrink(),
               QuantityStepper(
                 value: '$qty',
-                enabled: !busy,
-                // النزول بالخطوة نفسها، وأدناه واحد: الحذف بالسحب لا
-                // بضغطة − واحدة تفرّغ السطر بلا تأكيد.
-                onDecrement: () =>
-                    onQuantityChanged(qty - step < 1 ? 1 : qty - step),
+                // النزول بالخطوة نفسها، وأدناه واحد ويُعطَّل عنده: الحذف
+                // بالسحب لا بضغطة − واحدة تفرّغ السطر بلا تأكيد.
+                onDecrement: qty <= 1
+                    ? null
+                    : () => onQuantityChanged(qty - step < 1 ? 1 : qty - step),
                 onIncrement: () => onQuantityChanged(qty + step),
                 onValueChanged: onQuantityChanged,
                 onLiveChanged: onLiveQuantityChanged,

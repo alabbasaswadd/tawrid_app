@@ -43,6 +43,11 @@ class _QuantityStepperState extends State<QuantityStepper> {
   );
   final _focus = FocusNode();
 
+  /// هل كتب المستخدم في الحقل منذ آخر تثبيت؟ التثبيت يُبلغ قراراتِ كتابةٍ
+  /// فعلية فقط: بدونها، فقدُ تركيزٍ بعد تحديثٍ خارجي (أو بعد ضغطة خطوة)
+  /// كان يُبلّغ نصَّ الحقل القديم فيُعيد الكمية التي زادها المستخدم للتوّ.
+  bool _edited = false;
+
   @override
   void initState() {
     super.initState();
@@ -69,14 +74,35 @@ class _QuantityStepperState extends State<QuantityStepper> {
   }
 
   void _commit() {
+    // لم يكتب شيئاً: لا قرار يُبلَّغ — فقط يُستدرَك نصٌّ فاتته مزامنةٌ
+    // خارجية أثناء التركيز (didUpdateWidget لا يلمس حقلاً مُركَّزاً).
+    if (!_edited) {
+      if (_controller.text != widget.value) _controller.text = widget.value;
+      return;
+    }
+    _edited = false;
     final parsed = int.tryParse(_controller.text.trim());
     // نصّ فارغ أو غير رقمي ليس قراراً بالحذف — نعيد القيمة الأخيرة الصحيحة.
     if (parsed == null) {
       _controller.text = widget.value;
       return;
     }
-    if (parsed.toString() == widget.value) return;
+    // يُبلَّغ ولو ساوى المعروض: المعروض قد يكون معاينةً محليةً وصلت عبر
+    // [onLiveChanged] ولم يعتمدها الخادم بعد — والتبليغ هو ما يرسلها إليه.
     widget.onValueChanged?.call(parsed);
+  }
+
+  /// ضغطة ‎+‎ أو ‎−‎ أثناء كتابةٍ جارية: القيمة الصالحة المكتوبة سبقت إلى
+  /// الأهل عبر [onLiveChanged]، فيُعاد الحقل إلى القيمة المعتمدة ويُفلَت
+  /// التركيز قبل تطبيق الخطوة — وإلا بقيت الخطوة محجوبةً خلف نصٍّ مركَّزٍ
+  /// لا يتحدّث، ثم أبطلها تثبيتُ النصّ القديم عند فقد التركيز.
+  void _step(VoidCallback action) {
+    if (_focus.hasFocus) {
+      _edited = false;
+      _controller.text = widget.value;
+      _focus.unfocus();
+    }
+    action();
   }
 
   @override
@@ -98,7 +124,9 @@ class _QuantityStepperState extends State<QuantityStepper> {
         children: [
           _StepButton(
             symbol: '−',
-            onTap: widget.enabled ? widget.onDecrement : null,
+            onTap: widget.enabled && widget.onDecrement != null
+                ? () => _step(widget.onDecrement!)
+                : null,
           ),
           SizedBox(
             width: 48,
@@ -114,6 +142,7 @@ class _QuantityStepperState extends State<QuantityStepper> {
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       style: context.text.titleMedium,
                       onChanged: (text) {
+                        _edited = true;
                         final v = int.tryParse(text);
                         if (v != null && v > 0) widget.onLiveChanged?.call(v);
                       },
@@ -138,7 +167,9 @@ class _QuantityStepperState extends State<QuantityStepper> {
           ),
           _StepButton(
             symbol: '+',
-            onTap: widget.enabled ? widget.onIncrement : null,
+            onTap: widget.enabled && widget.onIncrement != null
+                ? () => _step(widget.onIncrement!)
+                : null,
           ),
         ],
       ),
