@@ -54,6 +54,7 @@ class AppDrawer extends StatelessWidget {
     this.subtitle,
     this.avatarIcon = AppIcons.user,
     this.onHeaderTap,
+    this.preferences,
     this.footer,
     super.key,
   });
@@ -70,6 +71,11 @@ class AppDrawer extends StatelessWidget {
   final VoidCallback? onHeaderTap;
 
   final List<AppDrawerSection> sections;
+
+  /// تفضيلٌ يُضبَط هنا ولا يُفتَح له شاشة (مبدّل المظهر) — تحت عنوان
+  /// «المظهر» في كتلة الذيل. يُمرَّر من القشرة لا يُبنى هنا: الدرج لا
+  /// يعرف Riverpod.
+  final Widget? preferences;
 
   /// أسطر الذيل (تسجيل الخروج) — تحت فاصل، خارج القائمة المتمرّرة.
   final List<AppDrawerItem>? footer;
@@ -111,8 +117,27 @@ class AppDrawer extends StatelessWidget {
               ],
             ),
           ),
-          if (footer != null && footer!.isNotEmpty) ...[
+          if (preferences != null || (footer != null && footer!.isNotEmpty))
             Divider(height: 1, color: cs.outline),
+          if (preferences != null) ...[
+            // Align: العمود هنا يوسّط أبناءه (تذييل العلامة في أسفله
+            // موسَّطٌ عمداً)، وعنوانُ القسم يبدأ من بداية القراءة كنظائره
+            // داخل القائمة.
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: _SectionLabel('المظهر'),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: preferences,
+            ),
+          ],
+          if (footer != null && footer!.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.sm),
             for (final item in footer!) _Row(item: item),
             const SizedBox(height: AppSpacing.sm),

@@ -5,13 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _kThemeModeKey = 'theme_mode';
 
 // وضع الثيم (نظام/فاتح/داكن) مع حفظ التفضيل.
-// الافتراضي حالياً «فاتح» أثناء هجرة الشاشات؛ يُحوّل إلى «النظام» بعد اكتمال
-// المرحلة 2 لتفادي شاشات نصف-داكنة (شاشات لم تُهاجَر بعد).
+// الافتراضي «النظام» منذ اكتمال هجرة الشاشات (2026-12-24): كان «فاتحاً»
+// أثناء الهجرة تفادياً لشاشاتٍ نصف-داكنة، ولم تبقَ شاشةٌ غير مهاجَرة.
 class ThemeModeController extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     _load();
-    return ThemeMode.light;
+    return ThemeMode.system;
   }
 
   Future<void> _load() async {
@@ -20,7 +20,7 @@ class ThemeModeController extends Notifier<ThemeMode> {
     if (v != null) {
       state = ThemeMode.values.firstWhere(
         (m) => m.name == v,
-        orElse: () => ThemeMode.light,
+        orElse: () => ThemeMode.system,
       );
     }
   }
@@ -30,9 +30,6 @@ class ThemeModeController extends Notifier<ThemeMode> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_kThemeModeKey, mode.name);
   }
-
-  Future<void> toggle() =>
-      setMode(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
 final themeModeProvider = NotifierProvider<ThemeModeController, ThemeMode>(

@@ -14,8 +14,9 @@
      `WarehouseOfferCard` · `TenderCard` (طلب تسعير)
    - الرئيسية: `StatusHeroCard` (بطاقة الحالة) · `SectionTile` · `SectionGrid`
    - اختيار المناطق: `GovernorateRow` · `CityRow`
-   - هيكل: `WelcomeTopBar` · `InnerTopBar` · `AppDrawer` (درج التنقّل) ·
-     `DrawerMenuButton`
+   - هيكل: `WelcomeTopBar` · `InnerTopBar` · `AppDrawer` (درج التنقّل —
+     وخانته `preferences` تحمل `ThemeModeToggle`: مبدّل المظهر، الوضع
+     الافتراضي «النظام») · `DrawerMenuButton`
    - حالات: `UiLoading` · `UiEmpty` · `UiError` (تميّز الشبكة من الخادم من
      الطلب المرفوض — مرّر `UiError.of(exception)` لا نصّاً) · `AppSnackbar` ·
      `OfferCardSkeleton` · هياكل: `AppListSkeleton` · `AppDetailSkeleton`
@@ -57,4 +58,7 @@
 
 - كل مكوّن يجب أن يعمل في الوضعين الفاتح والداكن (اقرأ من الثيم، لا قيم صلبة).
 - المصطلح المعتمد حالياً في Figma: «طلب تسعير» بدل «مناقصة».
-- بعد أي تعديل: `flutter analyze` نظيف قبل الاعتبار منجزاً.
+- بعد أي تعديل: `flutter analyze` نظيف **و**`flutter test` كامل قبل
+  الاعتبار منجزاً. القواعد أعلاه (الأيقونات والألوان والأوزان والأحجام
+  والشريط العلوي) يحرسها `test/design_system_guard_test.dart` — يسقط عند
+  أوّل خرق، ويُقرأ منه الاستثناء وسببه.

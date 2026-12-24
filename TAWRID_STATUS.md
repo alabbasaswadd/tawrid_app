@@ -35,6 +35,10 @@
 - الأسطح الخضراء (الشريط العلوي، بطاقة الحالة، بطاقات الملف الشخصي) تقرأ
   من `tokens.headerSurface/headerElevated` ونصُّها `onHeader/onHeaderMuted`
   — لا `cs.primary` ولا `Colors.white`: كلاهما ينقلب في الوضع الداكن.
+- **وضع الثيم:** `themeModeProvider` — الافتراضي «النظام» (2026-12-24)،
+  والتفضيل محفوظٌ تحت `theme_mode` في `shared_preferences`. يُبدَّل من
+  `ThemeModeToggle` في درج التنقّل (`AppDrawer.preferences`) — لا شاشة
+  إعدادات له: تفضيلٌ يُجرَّب بالعين فيُرى أثرُه فوراً على الدرج نفسه.
 
 ### Component System (shared/ui/) — المصدر: `ui.dart`
 المكتبة مطابقة لملف Figma «توريد | TAWREED». **لا يُخترع مكوّن جديد** إذا
@@ -48,7 +52,7 @@
 | بطاقات | `OfferCard` · `OrderCard` · `OfferItemRow` · `WarehouseOfferCard` · `TenderCard` |
 | الرئيسية | `StatusHeroCard` · `SectionTile` · `SectionGrid` |
 | اختيار المناطق | `GovernorateRow` · `CityRow` |
-| هيكل | `WelcomeTopBar` · `InnerTopBar` · `AppDrawer` · `CartButton` · `CircleIconButton` |
+| هيكل | `WelcomeTopBar` · `InnerTopBar` · `AppDrawer` (وخانته `preferences` تحمل `ThemeModeToggle`) · `CartButton` · `CircleIconButton` |
 | حالات | `UiLoading` · `UiEmpty` · `UiError` (تميّز الشبكة من الخادم من الطلب المرفوض — مرّر `UiError.of(exception)`) · `AppSnackbar` · `DotsLoader` |
 | هياكل تحميل | `AppListSkeleton` · `AppDetailSkeleton` · `ShimmerBox` |
 
@@ -441,13 +445,38 @@
 وصف عقود الخادم) صارت علاماتٍ خلفية، و`RadioGroup` بدل `groupValue`
 المهجورة في كل شريحة.
 
+### المظهر صار في يد المستخدم (2026-12-24)
+الوضع الداكن كان مبنيّاً بالكامل — رموزٌ وثيمٌ داكن وحفظُ تفضيل — و**لا
+مفتاحَ له في أي شاشة**: `toggle()` بلا مستدعٍ، و`themeModeProvider` يُقرأ
+في `app.dart` وحده. فصار:
+- `ThemeModeToggle` (`app/theme/`) — وصلُ `AppSegmentedToggle` بالمزوّد،
+  لا مكوّن جديد. ثلاثة مقاطع: النظام · فاتح · داكن، بلا أيقونات (الشمس
+  والقمر ليستا في مجموعة Figma، و«النظام» لا رمزَ له أصلاً).
+- `AppDrawer.preferences` — خانةٌ فوق الذيل تحت عنوان «المظهر». الدرج
+  يبقى «أخرس»: القشرة تمرّر الودجة، فلا يعرف الدرجُ Riverpod.
+- **الافتراضي صار `ThemeMode.system`** بدل `light` — كان مؤقّتاً أثناء
+  هجرة الشاشات تفادياً لشاشاتٍ نصف-داكنة، ولم تبقَ شاشةٌ غير مهاجَرة.
+- `theme_mode_test.dart`: الفهرس←الوضع، والحفظ والاستعادة، وألّا يفيض
+  المبدّل في درجٍ على شاشة ٣٢٠ بتكبير نصٍّ ضعفين.
+
+### حارسُ نظام التصميم (2026-12-24)
+آخر مراحل خطة التوحيد: ما يُبقي العدّادات صفراً بعد انتهاء الهجرة.
+`test/design_system_guard_test.dart` — سبع قواعد على مصدر `lib/`،
+وكلُّ قاعدةٍ جُرِّبت بملفٍّ مخالفٍ مؤقّت فسقطت السبع (حارسٌ يمرّ فراغاً
+أسوأ من غيابه).
+
+وأوّل مسحةٍ له كشفت **ثلاثة ملفّات ميتة** في `shared/widgets/` لا
+يستوردها أحد: `gradient_card.dart` و`sales_offer_post_card.dart`
+(وفيهما الظلّ الأسود الخام الوحيد الباقي) و`sales_offer_detail_sheet.dart`
+— وفي الأخير **نسخةٌ ثالثة** من بناء فاتورة الورق فاتت توحيدَ `e36347f`:
+التوحيد تتبّع المستعملين، والميتُ لا مستعملَ له يدلّ عليه. حُذفت الثلاثة.
+
 ---
 
 ## 4. الأخطاء والمشاكل المعروفة 🐛
 
 | الخطأ | الموقع | الأولوية | الحالة |
 |-------|--------|----------|--------|
-| مسار `/wh/listings` يعرض `_PlaceholderPage` ولا يصل إليه شيء | `router.dart:296` | منخفضة | **ميت** — `WhAnnouncementsPage` (`/wh/announcements`) هي الشاشة الحيّة؛ المسار بقيّةٌ تُحذف |
 | `getToken`/`onTokenRefresh` مهجورتان | `push_service.dart` | منخفضة | **مؤجَّل** — الهجرة تُغيّر المعرَّف من رمز FCM إلى FID، فتلزم الخادمَ أولاً (موثَّق بـ`ignore` عند السطرين) |
 
 **مُنجَزٌ مما كان هنا:** `PhOrdersPage` و`PhTendersPage` (2026-10-26) ·
@@ -455,7 +484,8 @@
 لمخزونك» (2026-10-29) · **التنبيه الفوري** (وصلت بيانات اعتماد Firebase) ·
 **زر «الملف الشخصي» للصيدلية** (`PhProfilePage`) · **بيع الفائض** من جهة
 الصيدلي · زر «التقارير» للمستودع (أُزيل المدخل الميت؛ تقارير الصيدلي
-مبنيّة في `PhReportsPage`).
+مبنيّة في `PhReportsPage`) · **مسار `/wh/listings` الميت** و`_PlaceholderPage`
+معه (2026-12-24).
 
 ---
 
@@ -464,8 +494,6 @@
 ### ما بقي مفتوحاً
 - [ ] **هجرة FCM إلى `register()`/`onRegistered`** — معلّقة على الخادم
       (`POST /devices` يُخزّن رمزاً لا FID). انظر 3.7.
-- [ ] **حذف مسار `/wh/listings` الميت** و`_PlaceholderPage` معه إن لم
-      يبقَ له مستعمل.
 - [ ] **ترتيب «الأقرب»** — الموقع صار يُلتقط عند تسجيل الصيدلية
       (`LocationField`)، والشاشة تتعامل مع رفض الخادم بلطف. يُتحقَّق منه
       على حسابٍ له موقعٌ مسجَّل فعلاً.
@@ -506,11 +534,25 @@
 | `shared/widgets/comments_sheet.dart` (2026-12-23) | `ChatSheet` — نموذجها نفسه (`OfferComment`) |
 | `AppBottomNav` (2026-12-23) | `AppDrawer` |
 | **`app/theme/app_colors.dart`** (2026-12-24) | `context.colors` / `context.tokens` — صفر مستعمل لـ`TawridColors` في `lib/`، وألوان الورق في `shared/pdf/pdf_theme.dart` |
+| مسار `/wh/listings` و`_PlaceholderPage` (2026-12-24) | `WhAnnouncementsPage` على `/wh/announcements` — المسار لم يكن يصل إليه شيء. (`ApiEndpoints.whListings` حيٌّ: يستعمله `listing_repository.dart`) |
+| `ThemeModeController.toggle()` (2026-12-24) | `setMode()` — المبدّل ثلاثيٌّ لا ثنائي، فالتدوير بين وضعين يُسقط «النظام» |
+| `shared/widgets/gradient_card.dart` — `GradientCard`/`StatCard` (2026-12-24) | `AppCard` و`SummaryCounter` — بقيّةٌ قبل نظام التصميم (تدرّج وظلٌّ أسود خام)، صفر مستعمل |
+| `shared/widgets/sales_offer_post_card.dart` (2026-12-24) | `PhListingCard` — صفر مستعمل |
+| `shared/widgets/sales_offer_detail_sheet.dart` (2026-12-24) | `PhOfferDetailPage`/`WhOfferDetailPage` — صفر مستعمل، وفيه **نسخةٌ ثالثة** من بناء الورق فاتت توحيدَ `e36347f` لأن لا أحد يستوردها |
 
-### عدّادات يجب أن تبقى صفراً
-`Icons.*` · `Color(0x…)` في شاشة · حجمُ خطٍّ صلب في شاشة · `AppBar` خام ·
-`GoogleFonts` خارج الورق · `TawridColors` · `FontWeight` غير مشروط.
-(ما بقي من `FontWeight` كلّه على شرطٍ يقرؤه المستخدم وسقفه w600.)
+### عدّادات يجب أن تبقى صفراً — ويحرسها اختبار
+`Icons.*` · `Color(0x…)` خارج `tokens.dart` · حجمُ خطٍّ صلب خارج
+`app_typography.dart` والورق · `AppBar` خام · `GoogleFonts` ·
+`TawridColors` · `FontWeight` غير مشروط أو فوق w600 · `Colors.*` الخام
+(عدا `transparent`).
+
+**`test/design_system_guard_test.dart`** (2026-12-24) — سبع قواعد تمسح
+`lib/` سطراً سطراً وتسقط عند أوّل خرق، بعد إسقاط التعليقات (فشرحٌ يذكر
+القاعدة لا يُحسب خرقاً لها). كل استثناء مكتوبٌ فيه **بسببه**: طبقة الورق
+(`shared/pdf/` و`cart_pdf.dart` — لا ثيمَ للورق)، و`tokens.dart`،
+و`app_typography.dart`، وشاشةُ البداية وماسحُ الباركود (سطحان ثابتان).
+من أراد استثناءً جديداً فليكتبه هناك بسببه — الحارس يسأل «لماذا؟» مرّةً
+وقت الكتابة، خيرٌ من أن يسألها القارئ بعد سنة.
 
 ### الحقول الكثيفة `isDense: true`
 الحقول داخل البطاقات (مثل `wh_create_offer_page.dart`) تبقى `TextFormField`
@@ -525,6 +567,9 @@
 - **الفيض البصري**: شريطٌ علويّ بإجراءين على شاشة ٣٢٠. (`top_bar_test`)
 - **الطراز المكرَّر بيد كل شاشة**: الشارات والأيقونات والحالات.
   (`badge_style_test` · `app_icons_test` · `ui_states_test`)
+- **عودةُ ما هُوجر**: المحلّل لا يفرّق بين لونٍ من الثيم ولونٍ بالست عشري،
+  ولا بين `AppIcon` و`Icons.home`. العدّادات صارت صفراً بهجرةٍ طويلة، وأوّل
+  شاشةٍ تُعيد ما حُذف لا يشتكي منها أحد. (`design_system_guard_test`)
 
 > القاعدة: كل إصلاحٍ لعطلٍ لا يراه المحلّل يُودَع ومعه اختباره.
 

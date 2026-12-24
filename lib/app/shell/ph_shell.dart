@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/app/theme/theme_mode_toggle.dart';
 import 'package:tawrid_app/core/session/pharmacy_session.dart';
 import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
@@ -148,6 +149,9 @@ class _PhShellState extends ConsumerState<PhShell>
               ],
             ),
           ],
+          // المظهر هنا لا في شاشة إعدادات: تفضيلٌ يُجرَّب بالعين، فيُرى
+          // أثرُه على الدرج نفسه لحظةَ الضغط.
+          preferences: const ThemeModeToggle(),
           // الذيل: ما يخصّ الحساب نفسه — تحت فاصل، بعيداً عن وجهات
           // العمل اليومي فوقه.
           footer: [

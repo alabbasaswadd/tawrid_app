@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/app/theme/theme_mode_toggle.dart';
 import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 
@@ -70,6 +71,7 @@ class _DesignGalleryPageState extends State<DesignGalleryPage> {
             ],
           ),
         ],
+        preferences: const ThemeModeToggle(),
         footer: [
           AppDrawerItem(
             icon: AppIcons.logOut,

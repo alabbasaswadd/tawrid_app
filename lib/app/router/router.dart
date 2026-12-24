@@ -57,7 +57,6 @@ import 'package:tawrid_app/features/wh_announcements/wh_announcements_page.dart'
 import 'package:tawrid_app/features/wh_tenders/wh_submit_tender_offer_page.dart';
 import 'package:tawrid_app/features/wh_tenders/wh_tenders_page.dart';
 import 'package:tawrid_app/features/wh_users/wh_users_page.dart';
-import 'package:tawrid_app/shared/ui/ui.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -191,7 +190,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         TRoutes.whTenders,
         TRoutes.whOffers,
         TRoutes.whMore,
-        TRoutes.whListings,
         TRoutes.whServiceAreas,
         TRoutes.whMedicines,
         TRoutes.whMedicineCatalog,
@@ -289,13 +287,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, state) =>
             PhListingDetailPage(listingId: state.pathParameters['listingId']!),
-      ),
-
-      // Warehouse listings — top-level, pushes over the shell (no nav bar)
-      GoRoute(
-        path: TRoutes.whListings,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const _PlaceholderPage(title: 'إعلانات المستودع'),
       ),
 
       // أدوية المستودع (بلا ربط مخزون) + اختيار من الكاتالوج العام
@@ -655,14 +646,3 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage({required this.title});
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: InnerTopBar(title: title),
-    body: Center(child: Text('$title — قريباً')),
-  );
-}
