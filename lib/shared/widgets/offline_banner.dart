@@ -52,6 +52,8 @@ class _Bar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tk = context.tokens;
+    // لون السطح لا الأبيض: أحمر الوضع الداكن فاتحٌ يبتلع نصّاً أبيض.
+    final fg = context.colors.surface;
     return Material(
       color: Colors.transparent,
       child: Container(
@@ -66,11 +68,11 @@ class _Bar extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const AppIcon(AppIcons.wifiOff, size: 16, color: Colors.white),
+            AppIcon(AppIcons.wifiOff, size: 16, color: fg),
             const SizedBox(width: AppSpacing.sm),
             Text(
               'لا اتصال بالإنترنت',
-              style: context.text.labelSmall?.copyWith(color: Colors.white),
+              style: context.text.labelSmall?.copyWith(color: fg),
             ),
           ],
         ),

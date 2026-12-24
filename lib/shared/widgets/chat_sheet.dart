@@ -303,10 +303,7 @@ class _MessageBubble extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
                   message.authorName,
-                  style: context.text.labelSmall?.copyWith(
-                    color: cs.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: context.text.labelSmall?.copyWith(color: cs.primary),
                 ),
               ),
             Text(message.content,
@@ -314,10 +311,7 @@ class _MessageBubble extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               formatSmartTimestamp(message.createdOn),
-              style: context.text.labelSmall?.copyWith(
-                color: timeColor,
-                fontSize: 10,
-              ),
+              style: context.text.labelSmall?.copyWith(color: timeColor),
             ),
           ],
         ),

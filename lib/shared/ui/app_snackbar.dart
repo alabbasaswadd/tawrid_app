@@ -23,6 +23,9 @@ class AppSnackbar {
     final messenger = ScaffoldMessenger.of(context);
     final bg = isError ? context.colors.error : context.tokens.success;
 
+    // لون السطح لا الأبيض: أخضر الوضع الداكن وأحمره فاتحان يبتلعان نصّاً أبيض.
+    final fg = context.colors.surface;
+
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
@@ -56,7 +59,7 @@ class AppSnackbar {
                   children: [
                     AppIcon(
                       isError ? AppIcons.alertTriangle : AppIcons.check,
-                      color: Colors.white,
+                      color: fg,
                       size: 18,
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -64,7 +67,7 @@ class AppSnackbar {
                       child: Text(
                         message,
                         style: context.text.bodySmall?.copyWith(
-                          color: Colors.white,
+                          color: fg,
                         ),
                         maxLines: 3,
                       ),

@@ -16,10 +16,7 @@ class BonusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final textStyle = compact
-        ? context.text.labelSmall?.copyWith(
-            color: t.goldStrong,
-            fontWeight: FontWeight.w400,
-          )
+        ? context.text.labelSmall?.copyWith(color: t.goldStrong)
         : context.text.bodySmall?.copyWith(color: t.goldStrong);
     return Container(
       padding: compact

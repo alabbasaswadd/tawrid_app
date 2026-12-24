@@ -423,7 +423,7 @@ class _ManufacturerPickerSheetState extends State<_ManufacturerPickerSheet> {
             Container(
               width: 42, height: 4,
               decoration: BoxDecoration(
-                color: Colors.black12, borderRadius: BorderRadius.circular(4)),
+                color: context.tokens.outlineStrong, borderRadius: BorderRadius.circular(4)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(

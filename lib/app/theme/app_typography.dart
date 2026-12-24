@@ -40,6 +40,11 @@ abstract final class AppTypography {
   static TextStyle price(Color color) =>
       _cairo(size: 18, weight: FontWeight.w700, lineHeight: 24, color: color);
 
+  // «رقم الشارة» — Regular 10 داخل دائرة العدّاد (الجرس، الفلاتر). أصغر من
+  // أصغر درجة في المقياس لأن قطر الشارة ١٦–١٨. يُستهلك عبر context.badgeStyle.
+  static TextStyle badge(Color color) =>
+      _cairo(size: 10, weight: FontWeight.w400, lineHeight: 12, color: color);
+
   static TextTheme textTheme(ColorScheme scheme) {
     final primary = scheme.onSurface;
     final secondary = scheme.onSurfaceVariant;

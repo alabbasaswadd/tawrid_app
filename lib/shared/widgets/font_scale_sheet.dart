@@ -80,7 +80,7 @@ class _FontScaleTile extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const AppIcon(AppIcons.check, size: 12, color: Colors.white)
+                  ? AppIcon(AppIcons.check, size: 12, color: cs.onPrimary)
                   : null,
             ),
             const SizedBox(width: AppSpacing.md),

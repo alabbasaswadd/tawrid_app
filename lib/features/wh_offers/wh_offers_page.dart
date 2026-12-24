@@ -120,8 +120,9 @@ class _WhOffersPageState extends ConsumerState<WhOffersPage> {
       if (updated?.status == SalesOfferStatus.draft) {
         final tk = context.tokens;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('تم حفظ العرض كمسودة وليس منشوراً بعد',
-              style: TextStyle(color: Colors.white)),
+          content: Text('تم حفظ العرض كمسودة وليس منشوراً بعد',
+              style: context.text.bodySmall
+                  ?.copyWith(color: context.colors.surface)),
           backgroundColor: tk.warning,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 4),

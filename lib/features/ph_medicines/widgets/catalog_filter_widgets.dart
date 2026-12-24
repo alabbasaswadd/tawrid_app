@@ -49,11 +49,7 @@ class FiltersBtn extends StatelessWidget {
               child: Center(
                 child: Text(
                   '$count',
-                  style: context.text.labelSmall?.copyWith(
-                    color: cs.onPrimary,
-                    height: 1,
-                    fontSize: 10,
-                  ),
+                  style: context.badgeStyle(tk.onHeader),
                 ),
               ),
             ),

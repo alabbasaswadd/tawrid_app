@@ -293,18 +293,17 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.colors;
+    final tk = context.tokens;
     final location = [me.governorate, me.city].where((e) => e.isNotEmpty).join(' - ');
     final gradient = LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
-      colors: [cs.primary, Color.lerp(cs.primary, Colors.black, 0.28)!],
+      colors: [tk.headerElevated, tk.headerSurface],
     );
-    final onHero = Colors.white;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(18)),
+      decoration: BoxDecoration(gradient: gradient, borderRadius: BorderRadius.circular(AppRadius.lg)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -313,10 +312,10 @@ class _ProfileHeader extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
+                  color: tk.onHeaderFill,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: AppIcon(AppIcons.warehouse, color: onHero, size: 28),
+                child: AppIcon(AppIcons.warehouse, color: tk.onHeader, size: 28),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
@@ -326,12 +325,12 @@ class _ProfileHeader extends StatelessWidget {
                     Text(me.warehouseName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.text.titleLarge?.copyWith(color: onHero)),
+                        style: context.text.titleLarge?.copyWith(color: tk.onHeader)),
                     const SizedBox(height: 2),
                     Text('رمز: ${me.warehouseCode}${location.isNotEmpty ? ' · $location' : ''}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.text.bodySmall?.copyWith(color: onHero.withValues(alpha: 0.85))),
+                        style: context.text.bodySmall?.copyWith(color: tk.onHeaderMuted)),
                   ],
                 ),
               ),
@@ -341,7 +340,7 @@ class _ProfileHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
+              color: tk.onHeaderFill,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
@@ -370,13 +369,13 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
-          AppIcon(icon, size: 16, color: Colors.white.withValues(alpha: 0.9)),
+          AppIcon(icon, size: 16, color: context.tokens.onHeader),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.bodyMedium?.copyWith(color: Colors.white)),
+                style: context.text.bodyMedium?.copyWith(color: context.tokens.onHeader)),
           ),
         ],
       ),

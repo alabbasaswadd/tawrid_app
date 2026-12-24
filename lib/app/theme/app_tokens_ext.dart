@@ -228,4 +228,7 @@ extension TawridTokensX on BuildContext {
 
   // نفس الطراز بلون العلامة — لإجمالي العرض في البطاقات.
   TextStyle get priceBrandStyle => AppTypography.price(colors.primary);
+
+  // «رقم الشارة» — عدّادٌ داخل دائرة صغيرة ملوّنة، فاللون يُمرَّر حسب سطحها.
+  TextStyle badgeStyle(Color color) => AppTypography.badge(color);
 }

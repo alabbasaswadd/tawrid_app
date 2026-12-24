@@ -394,6 +394,7 @@ class _AdsBannerState extends State<_AdsBanner> {
 
   @override
   Widget build(BuildContext context) {
+    final tk = context.tokens;
     return Stack(
       children: [
         SizedBox(
@@ -426,7 +427,7 @@ class _AdsBannerState extends State<_AdsBanner> {
                 width: active ? 18 : 5,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: active ? 0.95 : 0.4),
+                  color: active ? tk.onHeader : tk.onHeaderOutline,
                   borderRadius: BorderRadius.circular(3),
                 ),
               );
@@ -457,8 +458,7 @@ class _AdCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = context.colors;
-    final darker = Color.lerp(cs.primary, Colors.black, 0.22)!;
+    final tk = context.tokens;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -469,7 +469,7 @@ class _AdCard extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [cs.primary, darker],
+                colors: [tk.headerElevated, tk.headerSurface],
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
               ),
@@ -485,7 +485,7 @@ class _AdCard extends StatelessWidget {
                     height: 110,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.07),
+                      color: tk.onHeader.withValues(alpha: 0.07),
                     ),
                   ),
                 ),
@@ -498,7 +498,7 @@ class _AdCard extends StatelessWidget {
                     height: 70,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: tk.onHeader.withValues(alpha: 0.05),
                     ),
                   ),
                 ),
@@ -519,16 +519,16 @@ class _AdCard extends StatelessWidget {
                         height: 50,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.15),
+                          color: tk.onHeaderFill,
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
+                            color: tk.onHeaderOutline,
                           ),
                         ),
                         child: Center(
                           child: AppIcon(
                             data.icon,
                             size: 22,
-                            color: Colors.white,
+                            color: tk.onHeader,
                           ),
                         ),
                       ),
@@ -546,7 +546,7 @@ class _AdCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.18),
+                                color: tk.onHeaderFill,
                                 borderRadius: BorderRadius.circular(
                                   AppRadius.full,
                                 ),
@@ -554,7 +554,7 @@ class _AdCard extends StatelessWidget {
                               child: Text(
                                 'إعلان',
                                 style: context.text.labelSmall?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.9),
+                                  color: tk.onHeader,
                                   letterSpacing: 0.4,
                                 ),
                               ),
@@ -563,8 +563,7 @@ class _AdCard extends StatelessWidget {
                             Text(
                               data.title,
                               style: context.text.titleSmall?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
+                                color: tk.onHeader,
                                 height: 1.3,
                               ),
                               maxLines: 2,
@@ -574,7 +573,7 @@ class _AdCard extends StatelessWidget {
                             Text(
                               data.subtitle,
                               style: context.text.labelSmall?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.72),
+                                color: tk.onHeaderMuted,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

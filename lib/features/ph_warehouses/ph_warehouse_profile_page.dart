@@ -417,10 +417,7 @@ class _StatChip extends StatelessWidget {
         children: [
           Text(
             label,
-            style: context.text.bodySmall?.copyWith(
-              color: tk.hint,
-              fontSize: 11,
-            ),
+            style: context.text.labelSmall?.copyWith(color: tk.hint),
           ),
           const SizedBox(height: 2),
           Text(

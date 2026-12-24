@@ -439,7 +439,6 @@ class _InfoRow extends StatelessWidget {
               style: valueStyle ??
                   context.text.bodySmall?.copyWith(
                     color: valueColor ?? context.colors.onSurface,
-                    fontWeight: FontWeight.w500,
                   ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

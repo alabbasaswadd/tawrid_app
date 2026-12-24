@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:tawrid_app/app/theme/app_colors.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
+import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
+import 'package:tawrid_app/core/network/api_exception.dart';
+import 'package:tawrid_app/models/geo_models.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
+import 'package:tawrid_app/repositories/geo_repository.dart';
 import 'package:tawrid_app/repositories/warehouse_service_area_repository.dart';
-import 'package:tawrid_app/shared/ui/app_shimmer.dart';
-import 'package:tawrid_app/shared/ui/app_icon.dart';
+import 'package:tawrid_app/shared/ui/ui.dart';
 
 // مُنتقي مناطق مستهدفة متعددة لعرض البيع — يعرض المناطق المختارة كرقاقات
 // مقروءة، ويفتح ورقة اختيار تعرض **مناطق خدمة المستودع فقط** (لا كل سوريا)
@@ -25,10 +26,6 @@ class MultiRegionPicker extends StatelessWidget {
     final result = await showModalBottomSheet<List<TargetRegion>>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (_) => _SelectRegionsSheet(initial: regions),
     );
     if (result != null) onChanged(result);
@@ -36,54 +33,50 @@ class MultiRegionPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = context.colors;
+    final tk = context.tokens;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (regions.isEmpty)
-          InkWell(
-            onTap: () => _openSheet(context),
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(
-                  vertical: AppSpacing.md, horizontal: AppSpacing.md),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: TawridColors.warehouse.withValues(alpha: 0.35)),
-                color: TawridColors.warehouse.withValues(alpha: 0.04),
-              ),
-              child: Row(
-                children: [
-                  const AppIcon(AppIcons.mapPin,
-                      color: TawridColors.warehouse, size: 20),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text('اختر مناطق الاستهداف من مناطق خدمتك',
-                        style: GoogleFonts.cairo(
-                            fontSize: 13, color: TawridColors.warehouse)),
-                  ),
-                  const AppIcon(AppIcons.chevronForwardRtl, color: TawridColors.warehouse),
-                ],
+          Material(
+            color: tk.brandSurfaceSubtle,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              side: BorderSide(color: cs.outline),
+            ),
+            child: InkWell(
+              onTap: () => _openSheet(context),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    AppIcon(AppIcons.mapPin, color: cs.primary, size: 20),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'اختر مناطق الاستهداف من مناطق خدمتك',
+                        style:
+                            context.text.bodySmall?.copyWith(color: cs.primary),
+                      ),
+                    ),
+                    AppIcon(AppIcons.chevronForwardRtl, color: cs.primary),
+                  ],
+                ),
               ),
             ),
           )
         else ...[
           Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
               for (var i = 0; i < regions.length; i++)
-                Chip(
-                  label: Text(regions[i].label, style: GoogleFonts.cairo(fontSize: 12.5)),
-                  avatar: const AppIcon(AppIcons.mapPin,
-                      size: 16, color: TawridColors.warehouse),
-                  onDeleted: () {
-                    final next = [...regions]..removeAt(i);
-                    onChanged(next);
-                  },
-                  backgroundColor: TawridColors.warehouse.withValues(alpha: 0.08),
-                  side: BorderSide(color: TawridColors.warehouse.withValues(alpha: 0.2)),
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                AppFilterChip(
+                  label: regions[i].label,
+                  onRemoved: () => onChanged([...regions]..removeAt(i)),
                 ),
             ],
           ),
@@ -91,14 +84,7 @@ class MultiRegionPicker extends StatelessWidget {
           TextButton.icon(
             onPressed: () => _openSheet(context),
             icon: const AppIcon(AppIcons.pencil, size: 18),
-            label: Text('تعديل المناطق (${regions.length})',
-                style: GoogleFonts.cairo(fontSize: 12.5)),
-            style: TextButton.styleFrom(
-              foregroundColor: TawridColors.warehouse,
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 32),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
+            label: Text('تعديل المناطق (${regions.length})'),
           ),
         ],
       ],
@@ -117,10 +103,15 @@ class _SelectRegionsSheet extends ConsumerStatefulWidget {
 class _SelectRegionsSheetState extends ConsumerState<_SelectRegionsSheet> {
   late List<TargetRegion> _sel;
 
+  // المحافظات الموسَّعة — تُفتح ابتداءً ما فيها اختيار، فيُرى ما اختير سابقاً
+  // بلا بحثٍ عنه في صفوفٍ مطويّة.
+  late final Set<String> _expanded;
+
   @override
   void initState() {
     super.initState();
     _sel = [...widget.initial];
+    _expanded = {for (final r in _sel) r.governorate};
   }
 
   bool _isCity(String gov, String city) =>
@@ -152,9 +143,14 @@ class _SelectRegionsSheetState extends ConsumerState<_SelectRegionsSheet> {
     });
   }
 
+  void _toggleExpanded(String gov) => setState(() {
+        if (!_expanded.remove(gov)) _expanded.add(gov);
+      });
+
   @override
   Widget build(BuildContext context) {
     final areas = ref.watch(myServiceGovernoratesProvider);
+    final tk = context.tokens;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
@@ -164,143 +160,82 @@ class _SelectRegionsSheetState extends ConsumerState<_SelectRegionsSheet> {
         maxChildSize: 0.92,
         expand: false,
         builder: (context, scrollController) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const SizedBox(height: 10),
-            Container(
-              width: 42, height: 4,
-              decoration: BoxDecoration(
-                color: Colors.black12, borderRadius: BorderRadius.circular(4)),
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: tk.outlineStrong,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
+                  AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('اختر مناطق الاستهداف',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  Text('اختر مناطق الاستهداف', style: context.text.titleMedium),
                   const SizedBox(height: 2),
                   Text('من مناطق خدمة مستودعك فقط',
-                      style: GoogleFonts.cairo(fontSize: 12, color: TawridColors.hint)),
+                      style: context.text.bodySmall?.copyWith(color: tk.hint)),
                 ],
               ),
             ),
             const Divider(height: 1),
             Expanded(
               child: areas.when(
-                loading: () => const AppListSkeleton(variant: SkeletonVariant.row, count: 5),
-                error: (e, _) => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: Text('تعذّر تحميل مناطق الخدمة',
-                        style: GoogleFonts.cairo(color: TawridColors.hint)),
-                  ),
+                loading: () => const AppListSkeleton(
+                    variant: SkeletonVariant.row, count: 5),
+                error: (e, _) => UiError.of(
+                  ApiException.from(e),
+                  onRetry: () {
+                    // المناطق مشتقّة من قائمة المحافظات، فالعطل قد يكون في
+                    // أيّهما — تُعاد القائمتان معاً.
+                    ref.invalidate(governoratesProvider);
+                    ref.invalidate(myServiceGovernoratesProvider);
+                  },
                 ),
-                data: (govs) {
-                  if (govs.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AppIcon(AppIcons.mapPin, size: 42, color: TawridColors.hint),
+                data: (govs) => govs.isEmpty
+                    ? const UiEmpty(
+                        icon: AppIcons.mapPin,
+                        message: 'لم تُحدَّد مناطق خدمة لمستودعك بعد',
+                        description:
+                            'حدِّد مناطق التغطية من: المستودع ← مناطق الخدمة',
+                      )
+                    : ListView.separated(
+                        controller: scrollController,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.page,
+                            vertical: AppSpacing.md),
+                        itemCount: govs.length,
+                        separatorBuilder: (_, _) =>
                             const SizedBox(height: AppSpacing.sm),
-                            Text('لم تُحدَّد مناطق خدمة لمستودعك بعد',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.cairo(
-                                    fontSize: 14)),
-                            const SizedBox(height: 4),
-                            Text('حدِّد مناطق التغطية من: المستودع ← مناطق الخدمة',
-                                textAlign: TextAlign.center,
-                                style: GoogleFonts.cairo(fontSize: 12, color: TawridColors.hint)),
-                          ],
-                        ),
+                        itemBuilder: (_, i) => _buildGovernorate(govs[i]),
                       ),
-                    );
-                  }
-                  return ListView.separated(
-                    controller: scrollController,
-                    padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.lg),
-                    itemCount: govs.length,
-                    separatorBuilder: (_, i) => const SizedBox(height: AppSpacing.sm),
-                    itemBuilder: (_, i) {
-                      final g = govs[i];
-                      final whole = _isWhole(g.name);
-                      return Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-                          color: Colors.grey.withValues(alpha: 0.03),
-                        ),
-                        padding: const EdgeInsets.all(AppSpacing.sm),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const AppIcon(AppIcons.building,
-                                    size: 18, color: TawridColors.warehouse),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(g.name,
-                                      style: GoogleFonts.cairo(
-                                          fontSize: 14, fontWeight: FontWeight.w600)),
-                                ),
-                                FilterChip(
-                                  label: Text('كل المحافظة',
-                                      style: GoogleFonts.cairo(fontSize: 11.5)),
-                                  selected: whole,
-                                  onSelected: (_) => _toggleWhole(g.name),
-                                  selectedColor: TawridColors.warehouse.withValues(alpha: 0.15),
-                                  checkmarkColor: TawridColors.warehouse,
-                                  visualDensity: VisualDensity.compact,
-                                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 2,
-                              children: [
-                                for (final c in g.cities)
-                                  FilterChip(
-                                    label: Text(c.name,
-                                        style: GoogleFonts.cairo(fontSize: 12.5)),
-                                    selected: whole || _isCity(g.name, c.name),
-                                    onSelected:
-                                        whole ? null : (_) => _toggleCity(g.name, c.name),
-                                    selectedColor:
-                                        TawridColors.warehouse.withValues(alpha: 0.15),
-                                    checkmarkColor: TawridColors.warehouse,
-                                    visualDensity: VisualDensity.compact,
-                                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  );
-                },
               ),
             ),
+            const Divider(height: 1),
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.page, vertical: AppSpacing.sm),
                 child: Row(
                   children: [
-                    Text('${_sel.length} منطقة مختارة',
-                        style: GoogleFonts.cairo(fontSize: 12.5, color: TawridColors.hint)),
-                    const Spacer(),
-                    FilledButton(
+                    Expanded(
+                      child: Text('${_sel.length} منطقة مختارة',
+                          style:
+                              context.text.bodySmall?.copyWith(color: tk.hint)),
+                    ),
+                    AppButton(
+                      label: 'تطبيق',
+                      fullWidth: false,
                       onPressed: () => Navigator.pop(context, _sel),
-                      child: const Text('تطبيق'),
                     ),
                   ],
                 ),
@@ -309,6 +244,42 @@ class _SelectRegionsSheetState extends ConsumerState<_SelectRegionsSheet> {
           ],
         ),
       ),
+    );
+  }
+
+  // المربّع يختار المحافظة كلها، والصف يوسّعها لاختيار مدنٍ بعينها — نفس
+  // سلوك شاشة «مناطق التغطية».
+  Widget _buildGovernorate(Governorate g) {
+    final whole = _isWhole(g.name);
+    final picked = _sel
+        .where((r) => r.governorate == g.name && (r.city?.isNotEmpty ?? false))
+        .length;
+    final expanded = _expanded.contains(g.name);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GovernorateRow(
+          name: g.name,
+          selection: whole
+              ? AppCheckState.all
+              : picked > 0
+                  ? AppCheckState.partial
+                  : AppCheckState.none,
+          countLabel: whole ? 'كل المحافظة' : '$picked من ${g.cities.length}',
+          expanded: expanded,
+          onTap: () => _toggleExpanded(g.name),
+          onCheckboxTap: () => _toggleWhole(g.name),
+        ),
+        if (expanded)
+          for (final c in g.cities)
+            CityRow(
+              name: c.name,
+              selected: whole || _isCity(g.name, c.name),
+              // «كل المحافظة» تشمل المدن كلها، فلا تُنزَع مدينةٌ منها وحدها.
+              onTap: whole ? null : () => _toggleCity(g.name, c.name),
+            ),
+      ],
     );
   }
 }

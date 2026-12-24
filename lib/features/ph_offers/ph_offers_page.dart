@@ -491,10 +491,7 @@ class _OffersTopBar extends StatelessWidget implements PreferredSizeWidget {
                       child: Text(
                         '$activeFilters',
                         textAlign: TextAlign.center,
-                        style: context.text.labelSmall?.copyWith(
-                          color: cs.onPrimary,
-                          fontSize: 10,
-                        ),
+                        style: context.badgeStyle(cs.onPrimary),
                       ),
                     ),
                   ),

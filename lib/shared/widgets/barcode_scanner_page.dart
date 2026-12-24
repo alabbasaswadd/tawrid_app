@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 
 // شاشة مسح باركود — تُرجِع (pop) أول رمز يُقرأ كنص. تُستخدم للبحث في الكاتالوج.
@@ -84,7 +84,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
             child: Text(
               'وجّه الكاميرا نحو باركود الدواء',
               textAlign: TextAlign.center,
-              style: GoogleFonts.cairo(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+              style: context.text.titleSmall?.copyWith(color: Colors.white),
             ),
           ),
         ],
