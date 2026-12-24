@@ -942,7 +942,7 @@ class _WhFilterSheetState extends ConsumerState<_WhFilterSheet> {
 
 // عنوان قسم داخل ورقة الفلاتر.
 class SheetLabel extends StatelessWidget {
-  const SheetLabel(this.text);
+  const SheetLabel(this.text, {super.key});
   final String text;
 
   @override
@@ -954,7 +954,7 @@ class SheetLabel extends StatelessWidget {
 
 // صفّ يعرض الاختيار الحالي ويفتح قائمته — مطويّاً يشغل سطراً واحداً.
 class PickerRow extends StatelessWidget {
-  const PickerRow({
+  const PickerRow({super.key, 
     required this.icon,
     required this.title,
     required this.value,

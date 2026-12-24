@@ -60,8 +60,9 @@ abstract final class TRoutes {
     required String name,
   }) {
     final q = 'q=${Uri.encodeComponent(name)}';
-    if (catalogItemId == null || catalogItemId.isEmpty)
+    if (catalogItemId == null || catalogItemId.isEmpty) {
       return '$phPriceSearch?$q';
+    }
     return '$phPriceSearch?catalogItemId=$catalogItemId&$q';
   }
 

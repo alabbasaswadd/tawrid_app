@@ -157,26 +157,29 @@ class _PhOrdersPageState extends ConsumerState<PhOrdersPage> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
               AppSpacing.page, AppSpacing.lg, AppSpacing.page, AppSpacing.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('ترتيب الطلبيات', style: context.text.titleMedium),
-              const SizedBox(height: AppSpacing.lg),
-              for (final mode in _SortMode.values)
-                RadioListTile<_SortMode>(
-                  value: mode,
-                  groupValue: _sortMode,
-                  title: Text(mode.label, style: context.text.bodyMedium),
-                  contentPadding: EdgeInsets.zero,
-                  onChanged: (v) {
-                    if (v != null) {
-                      setState(() => _sortMode = v);
-                      Navigator.pop(ctx);
-                    }
-                  },
-                ),
-            ],
+          // الاختيار على المجموعة لا على كل شريحة — الشريحة تعرف قيمتها
+          // وحدها، والمجموعة تعرف المختار منها.
+          child: RadioGroup<_SortMode>(
+            groupValue: _sortMode,
+            onChanged: (v) {
+              if (v == null) return;
+              setState(() => _sortMode = v);
+              Navigator.pop(ctx);
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('ترتيب الطلبيات', style: context.text.titleMedium),
+                const SizedBox(height: AppSpacing.lg),
+                for (final mode in _SortMode.values)
+                  RadioListTile<_SortMode>(
+                    value: mode,
+                    title: Text(mode.label, style: context.text.bodyMedium),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

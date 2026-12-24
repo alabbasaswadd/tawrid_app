@@ -167,6 +167,12 @@ class PushService {
         return;
       }
 
+      // getToken مهجورة لصالح register()/onRegistered — ولا تُهاجَر من
+      // طرف التطبيق وحده: الجديدة تُرجع معرّف تثبيت Firebase (FID) لا
+      // رمز FCM، وهدفُ إرسالٍ مختلف يلزمه أن يفهمه الخادم أولاً
+      // (POST /devices يُخزّن رمزاً). والميزة نفسها محجوبة حتى الآن
+      // على مشروع Firebase و google-services.json.
+      // ignore: deprecated_member_use
       final token = await messaging.getToken();
       if (token == null || token.isEmpty) {
         _log.w('[Push] لا رمز FCM متاح.');
@@ -233,6 +239,8 @@ class PushService {
   // وبلا إعادة تسجيل تتوقّف الإشعارات صامتةً.
   void _listenForTokenRefresh() {
     _refreshSub?.cancel();
+    // مهجورة لصالح onRegistered — معلّقة على هجرة getToken أعلاه.
+    // ignore: deprecated_member_use
     _refreshSub = FirebaseMessaging.instance.onTokenRefresh.listen((
       token,
     ) async {
