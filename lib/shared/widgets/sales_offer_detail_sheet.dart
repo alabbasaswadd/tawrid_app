@@ -10,9 +10,7 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/enums.dart';
 import 'package:tawrid_app/models/sales_offer_models.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
-import 'package:tawrid_app/shared/ui/app_shimmer.dart';
 import 'package:tawrid_app/shared/widgets/status_chip.dart';
-import 'package:tawrid_app/shared/ui/app_icon.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 
 double _priceAfter(SalesOfferItem i) => i.unitPrice * (1 - (i.discountPercentage ?? 0) / 100);
@@ -205,7 +203,7 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
                         child: Text(
                           'بونص العرض: ${offer.bonusMedicineName}'
                           '${offer.bonusMedicineQuantity != null ? ' × ${_fmt(offer.bonusMedicineQuantity!)} ${offer.bonusMedicineUnit ?? ''}' : ''}',
-                          style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                          style: context.text.bodyMedium,
                         ),
                       ),
                     ],
@@ -230,13 +228,11 @@ class _SalesOfferDetailSheetState extends State<SalesOfferDetailSheet> {
               ],
 
               const SizedBox(height: AppSpacing.lg),
-              FilledButton.icon(
-                onPressed: _sharing ? null : () => _sharePdf(offer),
-                icon: _sharing
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const AppIcon(AppIcons.fileDown),
-                label: Text(_sharing ? 'جارٍ التجهيز...' : 'مشاركة كملف PDF'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              AppButton(
+                label: 'مشاركة كملف PDF',
+                icon: AppIcons.fileDown,
+                loading: _sharing,
+                onPressed: () => _sharePdf(offer),
               ),
             ],
           ),

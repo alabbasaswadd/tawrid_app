@@ -46,11 +46,7 @@ class ConvFab extends ConsumerWidget {
               constraints: const BoxConstraints(minWidth: 20),
               child: Text(
                 unread > 99 ? '99+' : '$unread',
-                style: TextStyle(
-                  color: cs.onError,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.badgeStyle(cs.onError),
                 textAlign: TextAlign.center,
               ),
             ),

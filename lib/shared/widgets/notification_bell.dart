@@ -44,7 +44,7 @@ class NotificationBellButton extends ConsumerWidget {
                   border: Border.all(color: context.colors.surface, width: 1.5),
                 ),
                 child: Text(
-                  count > 99 ? '٩٩+' : '$count',
+                  count > 99 ? '99+' : '$count',
                   textAlign: TextAlign.center,
                   style: context.badgeStyle(context.colors.surface),
                 ),
