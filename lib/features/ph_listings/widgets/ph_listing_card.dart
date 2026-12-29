@@ -5,12 +5,14 @@ import 'package:tawrid_app/models/ph_listing_models.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 
-// بطاقة إعلان «صيدلي إلى صيدلي» — في قائمة التصفح وقائمة إعلاناتي.
+import 'ph_listing_photo.dart';
+
+// بطاقة إعلان صيدلي (موجود أو مطلوب) — في قائمة التصفح وقائمة إعلاناتي.
 //
 // البطاقة تُقرأ بنظرة لا بتدقيق، فلها ثلاث طبقات واضحة بدل صفٍّ من
 // الشرائح الرمادية المتساوية:
-//   ١ الرأس:  اسم الدواء وجنيسه ثم سبب البيع — ما هو هذا الإعلان.
-//   ٢ الصفقة: سعر الوحدة بارزاً · الكمية · الإجمالي — الرقم هو القرار.
+//   ١ الرأس:  الصورة، ونوع الإعلان، واسم الدواء ووصفه ووسومه.
+//   ٢ الصفقة: السعر والكمية — تُعرض إن ذُكرا فقط.
 //   ٣ السياق: الصيدلية والمنطقة، وصلاحية الدواء وعمر الإعلان.
 class PhListingCard extends StatelessWidget {
   const PhListingCard({
@@ -43,11 +45,7 @@ class PhListingCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: cs.surface,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              color: l.reason == PhListingReason.nearExpiry
-                  ? tk.warning.withValues(alpha: .45)
-                  : cs.outline,
-            ),
+            border: Border.all(color: cs.outline),
             boxShadow: tk.cardShadow,
           ),
           // الإعلان المنتهي أو المغلق يبهت كله بدل شارةٍ وحدها — تُقرأ
@@ -58,7 +56,7 @@ class PhListingCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _header(context),
-                _dealStrip(context),
+                if (l.hasPrice || l.hasQuantity) _dealStrip(context),
                 _context(context),
                 _footer(context),
               ],
@@ -71,61 +69,54 @@ class PhListingCard extends StatelessWidget {
 
   // ── ١ الرأس: ما هو هذا الدواء ──────────────────────────────────────────
   Widget _header(BuildContext context) {
-    final cs = context.colors;
     final tk = context.tokens;
     final l = listing;
+    final description = l.notes?.trim() ?? '';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.md,
-      ),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: tk.brandSurface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Center(
-              child: AppIcon(AppIcons.pill, size: 22, color: cs.primary),
-            ),
-          ),
+          PhListingPhoto(listing: l, width: 92, height: 104),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                StatusBadge(
+                  label: l.kind.label,
+                  tone: l.kind.tone,
+                  icon: l.kind.icon,
+                ),
+                const SizedBox(height: 6),
                 Text(
                   l.medicineName,
                   style: context.text.titleMedium,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (l.manufacturer != null && l.manufacturer!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                if (l.manufacturer != null && l.manufacturer!.isNotEmpty)
                   Text(
                     l.manufacturer!,
-                    style: context.text.bodySmall?.copyWith(color: tk.hint),
+                    style: context.text.labelSmall?.copyWith(color: tk.hint),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: context.text.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                if (l.displayTags.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  PhListingTagsLine(tags: l.displayTags),
                 ],
               ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          // سقفٌ للشارة: تأخذ حاجتها ولا تزاحم اسم الدواء على العرض.
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 124),
-            child: StatusBadge(
-              label: l.reason.label,
-              tone: _reasonTone(l.reason),
             ),
           ),
         ],
@@ -141,7 +132,7 @@ class PhListingCard extends StatelessWidget {
     final total = l.pricePerUnit * l.quantity;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.md,
@@ -152,42 +143,46 @@ class PhListingCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // بداية القراءة: سعر الوحدة — أكبر رقم في البطاقة.
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (l.hasPrice)
+            // بداية القراءة: سعر الوحدة — أكبر رقم في البطاقة.
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'سعر الوحدة',
+                    style: context.text.labelSmall?.copyWith(color: tk.hint),
+                  ),
+                  Text(
+                    formatMoneyWith(l.pricePerUnit, l.currency),
+                    style: context.priceBrandStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          if (l.hasPrice && l.hasQuantity) ...[
+            Container(width: 1, height: 32, color: cs.outline),
+            const SizedBox(width: AppSpacing.md),
+          ],
+          // نهاية القراءة: الكمية وقيمتها الكلّية — حجم الصفقة.
+          if (l.hasQuantity)
+            Column(
+              crossAxisAlignment: l.hasPrice
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
               children: [
-                Text(
-                  'سعر الوحدة',
-                  style: context.text.labelSmall?.copyWith(color: tk.hint),
-                ),
-                Text(
-                  formatMoneyWith(l.pricePerUnit, l.currency),
-                  style: context.priceBrandStyle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text('${l.quantity} وحدة', style: context.text.titleSmall),
+                if (l.hasPrice)
+                  Text(
+                    'الإجمالي ${formatMoneyWith(total, l.currency)}',
+                    style: context.text.labelSmall?.copyWith(color: tk.hint),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
               ],
             ),
-          ),
-          Container(width: 1, height: 32, color: cs.outline),
-          const SizedBox(width: AppSpacing.md),
-          // نهاية القراءة: الكمية وقيمتها الكلّية — حجم الصفقة.
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${l.quantity} وحدة',
-                style: context.text.titleSmall,
-              ),
-              Text(
-                'الإجمالي ${formatMoneyWith(total, l.currency)}',
-                style: context.text.labelSmall?.copyWith(color: tk.hint),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -213,8 +208,9 @@ class PhListingCard extends StatelessWidget {
             icon: AppIcons.user,
             text: l.pharmacyName,
             trailingIcon: AppIcons.mapPin,
-            trailingText:
-                l.city.isEmpty ? l.governorate : '${l.city}، ${l.governorate}',
+            trailingText: l.city.isEmpty
+                ? l.governorate
+                : '${l.city}، ${l.governorate}',
           ),
           if (l.expiryDate != null) ...[
             const SizedBox(height: 6),
@@ -230,15 +226,6 @@ class PhListingCard extends StatelessWidget {
             text: _listingExpiryLabel(l.listingExpiresAt, l.status),
             color: expired ? tk.danger : tk.hint,
           ),
-          if (l.notes != null && l.notes!.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              l.notes!,
-              style: context.text.bodySmall?.copyWith(color: tk.hint),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
         ],
       ),
     );
@@ -281,13 +268,6 @@ class PhListingCard extends StatelessWidget {
     );
   }
 
-  static StatusTone _reasonTone(PhListingReason r) => switch (r) {
-    PhListingReason.nearExpiry => StatusTone.warning,
-    PhListingReason.slowMoving => StatusTone.neutral,
-    PhListingReason.overstocked => StatusTone.info,
-    PhListingReason.other => StatusTone.neutral,
-  };
-
   static String _formatDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
   static String _timeAgo(DateTime d) {
@@ -299,9 +279,14 @@ class PhListingCard extends StatelessWidget {
     return _formatDate(d);
   }
 
-  static String _listingExpiryLabel(DateTime expiresAt, PhListingStatus status) {
+  static String _listingExpiryLabel(
+    DateTime expiresAt,
+    PhListingStatus status,
+  ) {
     if (status == PhListingStatus.closed) return 'الإعلان مغلق';
-    if (status == PhListingStatus.booked) return 'ينتهي عند الاتفاق بين الطرفين';
+    if (status == PhListingStatus.booked) {
+      return 'ينتهي عند الاتفاق بين الطرفين';
+    }
     final remaining = expiresAt.difference(DateTime.now());
     if (remaining.isNegative) return 'انتهى الإعلان';
     if (remaining.inDays == 0) return 'الإعلان ينتهي اليوم';

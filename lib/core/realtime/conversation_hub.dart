@@ -32,6 +32,23 @@ class ConversationReadEvent {
   final String conversationId;
 }
 
+/// طلبيةٌ أُنشئت أو تغيّرت. [kind] كما يسمّيه الخادم: created ·
+/// statusChanged · itemsChanged · proposalSent · proposalAccepted ·
+/// proposalRejected · proposalWithdrawn.
+class OrderChangedEvent {
+  const OrderChangedEvent({
+    required this.orderId,
+    required this.orderNumber,
+    required this.kind,
+  });
+
+  final String orderId;
+  final String orderNumber;
+  final String kind;
+
+  bool get isNew => kind == 'created';
+}
+
 /// قناة الأحداث الفورية للمحادثات (SignalR).
 ///
 /// **قناة استقبال فقط.** الإرسال يبقى عبر REST: هناك يمرّ بتحقّق الصلاحية
@@ -47,12 +64,16 @@ class ConversationHub {
   final _messages = StreamController<IncomingMessage>.broadcast();
   final _reads = StreamController<ConversationReadEvent>.broadcast();
   final _reconnected = StreamController<void>.broadcast();
+  final _orders = StreamController<OrderChangedEvent>.broadcast();
 
   /// رسائل واردة لأي محادثة — المستمع يُصفّي ما يعنيه.
   Stream<IncomingMessage> get messages => _messages.stream;
 
   /// إشعارات القراءة من الطرف الآخر.
   Stream<ConversationReadEvent> get reads => _reads.stream;
+
+  /// طلبيات أُنشئت أو تغيّرت — على القناة نفسها، بلا اتصالٍ ثانٍ.
+  Stream<OrderChangedEvent> get orders => _orders.stream;
 
   /// نبضة بعد كل عودة اتصال — إشارة لإعادة الجلب وسدّ ما فات أثناء الانقطاع.
   Stream<void> get onReconnected => _reconnected.stream;
@@ -172,6 +193,7 @@ class ConversationHub {
 
     connection.on('messageReceived', _onMessageReceived);
     connection.on('conversationRead', _onConversationRead);
+    connection.on('orderChanged', _onOrderChanged);
 
     connection.onreconnected(({connectionId}) {
       _log.i('[Hub] عاد الاتصال.');
@@ -180,6 +202,12 @@ class ConversationHub {
 
     connection.onclose(({error}) {
       if (error != null) _log.w('[Hub] أُغلقت القناة: $error');
+      // استُنفدت محاولات المكتبة. بلا هذا كان البرنامج المفتوح طوال اليوم
+      // يبقى أصمّ بعد انقطاعٍ يزيد عن دقيقة، حتى يُعاد تشغيله.
+      if (identical(_connection, connection)) {
+        _connection = null;
+        _retryLater(isWarehouse);
+      }
     });
 
     _connection = connection;
@@ -190,8 +218,23 @@ class ConversationHub {
     } catch (e) {
       // فشل الفتح ليس خطأً قاتلاً: الشاشات تعمل بالجلب العادي.
       _log.w('[Hub] تعذّر فتح القناة — المتابعة بلا بثّ فوري: $e');
-      _connection = null;
+      if (identical(_connection, connection)) {
+        _connection = null;
+        _retryLater(isWarehouse);
+      }
     }
+  }
+
+  static const _retryAfter = Duration(seconds: 30);
+  Timer? _retry;
+
+  /// يعيد فتح القناة بعد مهلة، ثم يُنبّه المستمعين ليسدّوا ما فاتهم.
+  void _retryLater(bool isWarehouse) {
+    _retry?.cancel();
+    _retry = Timer(_retryAfter, () async {
+      await connect(isWarehouse: isWarehouse);
+      if (isConnected && !_reconnected.isClosed) _reconnected.add(null);
+    });
   }
 
   /// يُغلق القناة عند خروج التطبيق من المقدمة.
@@ -218,6 +261,9 @@ class ConversationHub {
   bool _wasConnected = false;
 
   Future<void> disconnect() async {
+    // خروجٌ مقصود: محاولةٌ مؤجّلة بعده تفتح قناةً لجلسةٍ انتهت.
+    _retry?.cancel();
+    _retry = null;
     final connection = _connection;
     _connection = null;
     if (connection == null) return;
@@ -249,6 +295,20 @@ class ConversationHub {
     }
   }
 
+  void _onOrderChanged(List<Object?>? args) {
+    if (_orders.isClosed) return;
+    final payload = _firstMap(args);
+    final orderId = payload?['orderId'] as String?;
+    if (orderId == null) return;
+    _orders.add(
+      OrderChangedEvent(
+        orderId: orderId,
+        orderNumber: payload?['orderNumber'] as String? ?? '',
+        kind: payload?['kind'] as String? ?? '',
+      ),
+    );
+  }
+
   void _onConversationRead(List<Object?>? args) {
     final payload = _firstMap(args);
     final conversationId = payload?['conversationId'] as String?;
@@ -265,6 +325,7 @@ class ConversationHub {
     unawaited(disconnect());
     _messages.close();
     _reads.close();
+    _orders.close();
     _reconnected.close();
   }
 }

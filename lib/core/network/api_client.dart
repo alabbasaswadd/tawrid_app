@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,6 +58,15 @@ class ApiClient {
   }) async {
     final res = await _dio.get(path, queryParameters: queryParameters);
     return _unwrap(res.data);
+  }
+
+  /// بايتات خام (صورة) — بلا غلاف `data`، وبالتوكن كأي طلب.
+  Future<Uint8List> getBytes(String path) async {
+    final res = await _dio.get<List<int>>(
+      path,
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(res.data ?? const []);
   }
 
   Future<dynamic> post(String path, {dynamic data}) async {

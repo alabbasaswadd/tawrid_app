@@ -13,6 +13,8 @@ import 'package:tawrid_app/repositories/conversation_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/relative_time.dart';
 
+import 'pharmacy_picker.dart';
+
 class ConversationsPage extends ConsumerStatefulWidget {
   const ConversationsPage({required this.isWarehouse, super.key});
 
@@ -129,9 +131,56 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     }
   }
 
+  /// محادثة جديدة مع أي صيدلية — للمستودع. إن كانت بينهما محادثة سابقة
+  /// أعادها الخادم نفسها، فلا يتكرّر الخيط.
+  Future<void> _startNew() async {
+    final pharmacy = await pickPharmacy(context);
+    if (pharmacy == null || !mounted) return;
+    try {
+      final conv = await _repo.openConversation(otherPartyId: pharmacy.id);
+      if (!mounted) return;
+      if (!_conversations.any((c) => c.id == conv.id)) {
+        setState(() => _conversations = [conv, ..._conversations]);
+      }
+      _open(conv);
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, ApiException.from(e).message);
+    }
+  }
+
+  void _open(Conversation conv) {
+    // الصفر فوراً لا بعد العودة: الشاشة تُعلّمها مقروءة في الخادم،
+    // وإبقاء الشارة حتى الرجوع يُقرأ تأخّراً.
+    _clearUnread(conv.id);
+    context.push(
+      widget.isWarehouse
+          ? TRoutes.whConversationDetail(
+              conv.id,
+              conv.otherPartyName,
+              partyId: conv.otherPartyId,
+              partyType: conv.otherPartyType,
+            )
+          : TRoutes.phConversationDetail(
+              conv.id,
+              conv.otherPartyName,
+              partyId: conv.otherPartyId,
+              partyType: conv.otherPartyType,
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      floatingActionButton: widget.isWarehouse
+          ? FloatingActionButton.extended(
+              onPressed: _startNew,
+              backgroundColor: context.colors.primary,
+              foregroundColor: context.colors.onPrimary,
+              icon: const AppIcon(AppIcons.plus, size: 20),
+              label: const Text('محادثة جديدة'),
+            )
+          : null,
       appBar: const InnerTopBar(
         title: 'المحادثات',
         leading: DrawerMenuButton(bordered: true),
@@ -153,32 +202,15 @@ class _ConversationsPageState extends ConsumerState<ConversationsPage> {
     }
 
     return ListView.separated(
+      // مساحةٌ تحت آخر صفّ كي لا يحجبه الزرّ العائم.
+      padding: EdgeInsets.only(bottom: widget.isWarehouse ? 96 : 0),
       itemCount: _conversations.length,
       separatorBuilder: (_, _) => const Divider(height: 1, indent: 76),
       itemBuilder: (_, i) {
         final conv = _conversations[i];
         return _ConversationTile(
           conversation: conv,
-          onTap: () {
-            // الصفر فوراً لا بعد العودة: الشاشة تُعلّمها مقروءة في الخادم،
-            // وإبقاء الشارة حتى الرجوع يُقرأ تأخّراً.
-            _clearUnread(conv.id);
-            context.push(
-              widget.isWarehouse
-                  ? TRoutes.whConversationDetail(
-                      conv.id,
-                      conv.otherPartyName,
-                      partyId: conv.otherPartyId,
-                      partyType: conv.otherPartyType,
-                    )
-                  : TRoutes.phConversationDetail(
-                      conv.id,
-                      conv.otherPartyName,
-                      partyId: conv.otherPartyId,
-                      partyType: conv.otherPartyType,
-                    ),
-            );
-          },
+          onTap: () => _open(conv),
         );
       },
     );

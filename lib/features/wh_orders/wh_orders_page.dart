@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tawrid_app/core/realtime/order_live_refresh.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
@@ -69,7 +70,11 @@ class WhOrdersPage extends ConsumerStatefulWidget {
   ConsumerState<WhOrdersPage> createState() => _WhOrdersPageState();
 }
 
-class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
+class _WhOrdersPageState extends ConsumerState<WhOrdersPage>
+    with OrderLiveRefresh {
+  @override
+  Future<void> refreshOrders() => _load(silent: true);
+
   List<SupplyOrderSummary>? _orders;
   bool _loading = true;
   ApiException? _error;
@@ -84,8 +89,10 @@ class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
   /// [silent] يُحدّث بلا مؤشّر تحميل — عند العودة من التفاصيل.
   Future<void> _load({bool silent = false}) async {
     setState(() {
-      if (!silent) _loading = true;
-      _error = null;
+      if (!silent) {
+        _loading = true;
+        _error = null;
+      }
     });
     try {
       final list = await ref
@@ -95,9 +102,11 @@ class _WhOrdersPageState extends ConsumerState<WhOrdersPage> {
       setState(() {
         _orders = list;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      // تحديثٌ لم يطلبه أحد: فشلُه لا يمحو ما هو معروض.
+      if (!mounted || silent) return;
       setState(() {
         _error = ApiException.from(e);
         _loading = false;

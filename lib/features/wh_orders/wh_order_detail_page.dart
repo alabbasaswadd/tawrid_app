@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
+import 'package:tawrid_app/shared/widgets/order_proposal_card.dart';
+import 'package:tawrid_app/core/realtime/order_live_refresh.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
 import 'package:tawrid_app/app/theme/app_tokens_ext.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +31,14 @@ class WhOrderDetailPage extends ConsumerStatefulWidget {
   ConsumerState<WhOrderDetailPage> createState() => _WhOrderDetailPageState();
 }
 
-class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
+class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage>
+    with OrderLiveRefresh {
+  @override
+  String? get liveOrderId => widget.orderId;
+
+  @override
+  Future<void> refreshOrders() => _load(silent: true);
+
   SupplyOrderDetail? _order;
   List<StatusHistoryItem> _history = const [];
   bool _loading = true;
@@ -42,11 +51,13 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final repo = ref.read(supplyOrderRepositoryProvider);
       final order = await repo.getWarehouseOrderById(widget.orderId);
@@ -64,7 +75,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = ApiException.from(e);
         _loading = false;
@@ -72,11 +83,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
     }
   }
 
-  double get _itemsTotal {
-    final items = _order?.items ?? const <SupplyOrderItem>[];
-    return items.fold<double>(
-        0, (sum, i) => sum + (i.agreedUnitPrice ?? 0) * i.quantity);
-  }
+  double get _itemsTotal => _order?.netTotal ?? 0;
 
   /// عملة أسعار هذه الطلبية — مجمَّدة فيها، لا ثابتَ منصّة.
   String get _currency => _order?.currency ?? 'SYP';
@@ -141,7 +148,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
       final bytes = await buildOrderInvoicePdf(
         order: order,
         history: _history,
-        total: _itemsTotal,
+        total: order.grossTotal,
         side: InvoiceSide.warehouse,
       );
       await Printing.sharePdf(
@@ -233,6 +240,10 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
         ),
 
         const SizedBox(height: AppSpacing.lg),
+        if (o.pendingProposal != null) ...[
+          OrderProposalCard(order: o),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         Text('أصناف الطلب (${o.items.length})', style: context.text.titleLarge),
         const SizedBox(height: AppSpacing.sm),
 
@@ -265,8 +276,7 @@ class _WhOrderDetailPageState extends ConsumerState<WhOrderDetailPage> {
                   Text(
                     item.agreedUnitPrice == null
                         ? '—'
-                        : formatMoneyWith(
-                            item.agreedUnitPrice! * item.quantity, _currency),
+                        : formatMoneyWith(item.lineTotal, _currency),
                     style: context.text.bodyMedium,
                   ),
                 ],

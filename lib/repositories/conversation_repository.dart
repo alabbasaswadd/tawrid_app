@@ -167,6 +167,25 @@ class ConversationRepository {
   Future<void> markRead(String conversationId) =>
       _api.post(ApiEndpoints.conversationMarkRead(isWarehouse, conversationId));
 
+  /// صفحةٌ من صيدليات النظام كلّها، والعدد الكلّي. للمستودع وحده.
+  Future<(List<PharmacyContact>, int)> searchPharmacies({
+    String query = '',
+    int page = 1,
+  }) async {
+    final raw = await _api.get(
+      ApiEndpoints.whPharmacyDirectory,
+      queryParameters: {
+        if (query.isNotEmpty) 'q': query,
+        'page': page,
+        'pageSize': 30,
+      },
+    );
+    final items = ApiClient.itemsOf(raw)
+        .map((e) => PharmacyContact.fromJson(e as Map<String, dynamic>))
+        .toList();
+    return (items, ApiClient.totalOf(raw));
+  }
+
   /// يفتح محادثة مع الطرف الآخر أو يُرجع القائمة إن وُجدت.
   ///
   /// المعرّف وحده يكفي: الخادم يقرأ اسمَي الطرفين من قاعدة البيانات، ولا

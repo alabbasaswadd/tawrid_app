@@ -10,10 +10,13 @@ import 'package:tawrid_app/core/network/api_exception.dart';
 import 'package:tawrid_app/models/ph_listing_models.dart';
 import 'package:tawrid_app/repositories/ph_listing_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
-import 'widgets/ph_listing_card.dart';
 
-// إعلانات الصيادلة — ما يعرضه زملاء المهنة من فائضٍ أو دواءٍ قاربت
-// صلاحيته. سؤالٌ واحد تجيبه الشاشة: «ماذا عند غيري؟».
+import 'widgets/ph_listing_card.dart';
+import 'widgets/ph_listing_form_fields.dart';
+import 'widgets/ph_listing_photo.dart';
+
+// إعلانات الصيادلة — ما يعرضه زملاء المهنة وما يبحثون عنه. سؤالان تجيبهما
+// الشاشة: «ماذا عند غيري؟» و«مَن يحتاج ما عندي؟».
 //
 // «إعلاناتي» ليست لساناً هنا: شاشة «إعلان جديد» تحملها، فمن يفتحها ليَعرض
 // يرى ما عرضه سابقاً في سياق العرض نفسه — ولا يُطلب منه الاختيار بين
@@ -34,7 +37,12 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
   bool _loading = true;
   ApiException? _error;
   String _search = '';
-  PhListingReason? _filterReason;
+  PhListingKind? _kind;
+  String? _tag;
+
+  /// رقم آخر طلب: تبديل المرشّحات سريعاً يُسابق الردود، والمتأخّر منها
+  /// لا يكتب فوق الأحدث.
+  int _request = 0;
 
   @override
   void initState() {
@@ -59,22 +67,26 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
   }
 
   Future<void> _load() async {
+    final request = ++_request;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final list = await ref.read(phListingRepositoryProvider).getListings(
-            reason: _filterReason,
+      final list = await ref
+          .read(phListingRepositoryProvider)
+          .getListings(
+            kind: _kind,
+            tag: _tag,
             search: _search.trim().isEmpty ? null : _search.trim(),
           );
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _items = list;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _error = ApiException.from(e);
         _loading = false;
@@ -114,7 +126,7 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
       children: [
         const SizedBox(height: AppSpacing.sm),
         Text(
-          'أدوية صيادلة بمنطقتك — تواصل معهم مباشرة عبر المحادثة.',
+          'اطلب دواءً تحتاجه أو اعرض ما عندك — بين الصيادلة فقط.',
           style: context.text.bodySmall?.copyWith(color: tk.hint),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -122,103 +134,101 @@ class _PhListingsBrowsePageState extends ConsumerState<PhListingsBrowsePage> {
         // ── بحث ────────────────────────────────────────────────────────────
         AppSearchBar(
           controller: _searchCtrl,
-          hint: 'ابحث باسم الدواء',
+          hint: 'ابحث باسم الدواء أو الوسم',
           onChanged: _onSearchChanged,
         ),
         const SizedBox(height: AppSpacing.sm),
 
-        // ── فلتر السبب ──────────────────────────────────────────────────────
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _ReasonChip(
-                label: 'الكل',
-                selected: _filterReason == null,
-                onTap: () {
-                  setState(() => _filterReason = null);
-                  _load();
-                },
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              for (final r in PhListingReason.values) ...[
-                _ReasonChip(
-                  label: r.label,
-                  selected: _filterReason == r,
-                  onTap: () {
-                    setState(
-                        () => _filterReason = _filterReason == r ? null : r);
-                    _load();
-                  },
-                ),
-                const SizedBox(width: AppSpacing.xs),
-              ],
-            ],
-          ),
+        // ── مطلوب / موجود ───────────────────────────────────────────────────
+        AppSegmentedToggle(
+          items: [
+            const SegmentItem(label: 'الكل'),
+            for (final k in PhListingKind.values)
+              SegmentItem(label: k.label, icon: k.icon),
+          ],
+          selected: _kind == null ? 0 : _kind!.index + 1,
+          onChanged: (i) {
+            setState(() => _kind = i == 0 ? null : PhListingKind.values[i - 1]);
+            _load();
+          },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+
+        // ── الوسوم ──────────────────────────────────────────────────────────
+        PhListingTagsDropdown(
+          label: _tag == null ? 'كل الوسوم' : 'مُصفّى بالوسم',
+          tags: [?_tag],
+          options: _tagOptions,
+          single: true,
+          onChanged: (t) {
+            setState(() => _tag = t.firstOrNull);
+            _load();
+          },
         ),
         const SizedBox(height: AppSpacing.md),
 
         // ── نتائج البحث ──────────────────────────────────────────────────
-        _buildResults(),
+        ..._buildResults(),
       ],
     );
   }
 
-  Widget _buildResults() {
+  /// المقترحة، ثم ما كتبه المعلِنون في النتائج المعروضة.
+  List<String> get _tagOptions => {
+    ...PhListingTags.suggested,
+    ?_tag,
+    for (final l in _items ?? const <PhListingSummary>[]) ...l.tags,
+  }.toList();
+
+  // قائمةٌ لا عمود: أبناء ListView يُبنون عند ظهورهم، فلا تُجلب صور ثلاثين
+  // إعلاناً دفعةً واحدة.
+  List<Widget> _buildResults() {
     if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: AppListSkeleton(
-            variant: SkeletonVariant.card, count: 3, shrinkWrap: true),
-      );
+      return const [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+          child: AppListSkeleton(
+            variant: SkeletonVariant.card,
+            count: 3,
+            shrinkWrap: true,
+          ),
+        ),
+      ];
     }
     if (_error != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-        child: UiError.of(_error!, onRetry: _load),
-      );
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
+          child: UiError.of(_error!, onRetry: _load),
+        ),
+      ];
     }
 
     final items = _items ?? const [];
     if (items.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3l),
-        child: UiEmpty(
-          icon: AppIcons.pill,
-          message: _filterReason != null || _search.isNotEmpty
-              ? 'لا إعلانات تطابق بحثك'
-              : 'لا إعلانات متاحة حالياً في منطقتك',
+      final filtered = _kind != null || _tag != null || _search.isNotEmpty;
+      return [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.x3l),
+          child: UiEmpty(
+            icon: AppIcons.pill,
+            message: filtered
+                ? 'لا إعلانات تطابق بحثك'
+                : 'لا إعلانات حالياً — كن أوّل من ينشر',
+          ),
         ),
-      );
+      ];
     }
 
-    return Column(
-      children: [
-        for (final item in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: PhListingCard(
-              listing: item,
-              onTap: () => context.push(TRoutes.phListingDetail(item.id)),
-            ),
+    return [
+      for (final item in items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: PhListingCard(
+            listing: item,
+            onTap: () => context.push(TRoutes.phListingDetail(item.id)),
           ),
-      ],
-    );
-  }
-}
-
-class _ReasonChip extends StatelessWidget {
-  const _ReasonChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppFilterChip(label: label, selected: selected, onTap: onTap);
+        ),
+    ];
   }
 }

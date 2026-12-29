@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tawrid_app/core/network/api_client.dart';
 import 'package:tawrid_app/core/network/api_endpoints.dart';
@@ -16,28 +18,37 @@ class PhListingRepository {
   Future<List<PhListingSummary>> getListings({
     String? governorate,
     String? city,
-    PhListingReason? reason,
+    PhListingKind? kind,
+    String? tag,
     String? search,
     int limit = 30,
     int offset = 0,
   }) async {
-    final raw = await _api.get(ApiEndpoints.phPublicListings, queryParameters: {
-      'limit': limit,
-      'offset': offset,
-      'governorate': governorate,
-      'city': city,
-      if (reason != null) 'reason': reason.code,
-      if (search != null && search.isNotEmpty) 'q': search,
-    });
+    final raw = await _api.get(
+      ApiEndpoints.phPublicListings,
+      queryParameters: {
+        'limit': limit,
+        'offset': offset,
+        'governorate': governorate,
+        'city': city,
+        if (kind != null) 'kind': kind.code,
+        'tag': ?tag,
+        if (search != null && search.isNotEmpty) 'q': search,
+      },
+    );
     return ApiClient.itemsOf(raw)
         .map((e) => PhListingSummary.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<PhListingSummary> getListing(String id) async {
-    final data = await _api.get(ApiEndpoints.phListingById(id)) as Map<String, dynamic>;
+    final data =
+        await _api.get(ApiEndpoints.phListingById(id)) as Map<String, dynamic>;
     return PhListingSummary.fromJson(data);
   }
+
+  Future<Uint8List> getImage(String id) =>
+      _api.getBytes(ApiEndpoints.phListingImage(id));
 
   // ── إعلاناتي ──────────────────────────────────────────────────────────────
 
@@ -77,10 +88,7 @@ class PhListingRepository {
   }) async {
     final data = await _api.post(
       ApiEndpoints.phListingComments(listingId),
-      data: {
-        'content': content,
-        'parentId': parentId,
-      },
+      data: {'content': content, 'parentId': parentId},
     ) as Map<String, dynamic>;
     return PhListingComment.fromJson(data);
   }

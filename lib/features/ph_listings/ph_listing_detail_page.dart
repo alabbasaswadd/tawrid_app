@@ -10,6 +10,8 @@ import 'package:tawrid_app/repositories/ph_listing_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
 
+import 'widgets/ph_listing_photo.dart';
+
 // تفاصيل الإعلان + نقاشه العلني.
 //
 // لا حجزَ ولا محادثة خاصة: الصيادلة يعلّقون تحت الإعلان باسم صيدلياتهم،
@@ -145,8 +147,11 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
           .read(phListingRepositoryProvider)
           .deleteComment(widget.listingId, c.id);
       if (!mounted) return;
-      setState(() => _comments =
-          _comments.where((e) => e.id != c.id).toList(growable: false));
+      setState(
+        () => _comments = _comments
+            .where((e) => e.id != c.id)
+            .toList(growable: false),
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() => _actionError = ApiException.from(e).message);
@@ -172,70 +177,82 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.x3l,
+        AppSpacing.page,
+        AppSpacing.md,
+        AppSpacing.page,
+        AppSpacing.x3l,
       ),
       children: [
+        // ── الصورة: تُضغط فتُفتح كاملةً للتكبير ─────────────────────────────
+        if (l.hasImage) ...[
+          GestureDetector(
+            onTap: () => _openPhoto(l),
+            child: LayoutBuilder(
+              builder: (_, c) => PhListingPhoto(
+                listing: l,
+                width: c.maxWidth,
+                height: 220,
+                iconSize: 44,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
+
         // ── بطاقة المعلومات الكاملة ────────────────────────────────────────
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: tk.brandSurface,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Center(
-                      child: AppIcon(AppIcons.pill, size: 24,
-                          color: cs.primary),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.medicineName, style: context.text.titleLarge),
-                        if (l.manufacturer != null)
-                          Text(l.manufacturer!,
-                              style: context.text.bodySmall
-                                  ?.copyWith(color: tk.hint)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 124),
-                    child: StatusBadge(
-                      label: l.reason.label,
-                      tone: _reasonTone(l.reason),
-                    ),
-                  ),
-                ],
+              StatusBadge(
+                label: l.kind.label,
+                tone: l.kind.tone,
+                icon: l.kind.icon,
               ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(l.medicineName, style: context.text.titleLarge),
+              if (l.manufacturer != null)
+                Text(
+                  l.manufacturer!,
+                  style: context.text.bodySmall?.copyWith(color: tk.hint),
+                ),
+              if (l.notes != null && l.notes!.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(l.notes!, style: context.text.bodyMedium),
+              ],
+              if (l.displayTags.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.sm),
+                PhListingTagsLine(tags: l.displayTags),
+              ],
               const SizedBox(height: AppSpacing.md),
               const Divider(height: 1),
               const SizedBox(height: AppSpacing.md),
-              _InfoRow(icon: AppIcons.package,
-                  label: 'الكمية', value: '${l.quantity} وحدة'),
+              if (l.hasQuantity)
+                _InfoRow(
+                  icon: AppIcons.package,
+                  label: 'الكمية',
+                  value: '${l.quantity} وحدة',
+                ),
+              if (l.hasPrice)
+                _InfoRow(
+                  icon: AppIcons.tag,
+                  label: 'السعر',
+                  value:
+                      '${formatMoneyWith(l.pricePerUnit, l.currency)} / الوحدة',
+                  valueStyle: context.priceBrandStyle,
+                ),
               _InfoRow(
-                icon: AppIcons.tag,
-                label: 'السعر',
-                value: '${formatMoneyWith(l.pricePerUnit, l.currency)} / الوحدة',
-                valueStyle: context.priceBrandStyle,
+                icon: AppIcons.mapPin,
+                label: 'المنطقة',
+                value: l.city.isEmpty
+                    ? l.governorate
+                    : '${l.city}، ${l.governorate}',
               ),
-              _InfoRow(icon: AppIcons.mapPin,
-                  label: 'المنطقة',
-                  value: l.city.isEmpty
-                      ? l.governorate
-                      : '${l.city}، ${l.governorate}'),
-              _InfoRow(icon: AppIcons.user,
-                  label: 'الصيدلية', value: l.pharmacyName),
+              _InfoRow(
+                icon: AppIcons.user,
+                label: 'الصيدلية',
+                value: l.pharmacyName,
+              ),
               if (l.expiryDate != null)
                 _InfoRow(
                   icon: AppIcons.clock,
@@ -251,18 +268,9 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
                 valueColor: l.isListingExpired
                     ? tk.danger
                     : l.status == PhListingStatus.booked
-                        ? tk.hint
-                        : tk.hint,
+                    ? tk.hint
+                    : tk.hint,
               ),
-              if (l.notes != null && l.notes!.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.sm),
-                Text('ملاحظات:',
-                    style: context.text.labelMedium
-                        ?.copyWith(color: tk.hint)),
-                Text(l.notes!,
-                    style: context.text.bodySmall
-                        ?.copyWith(color: cs.onSurface)),
-              ],
             ],
           ),
         ),
@@ -311,6 +319,8 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
             child: Text(
               isOwner
                   ? 'لا تعليقات بعد — ستظهر هنا أسئلة الصيادلة عن إعلانك.'
+                  : l.kind == PhListingKind.wanted
+                  ? 'لا تعليقات بعد — إن كان الدواء عندك فأخبر زميلك.'
                   : 'لا تعليقات بعد — كن أول من يسأل عن هذا الدواء.',
               textAlign: TextAlign.center,
               style: context.text.bodySmall?.copyWith(color: tk.hint),
@@ -330,6 +340,8 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
           replyingTo: _replyingTo,
           hint: isOwner
               ? 'ردّ على سؤال أو أضف توضيحاً…'
+              : l.kind == PhListingKind.wanted
+              ? 'عندك هذا الدواء؟ اكتب الكمية والسعر…'
               : 'اسأل عن الدواء أو اعرض سعراً…',
           onSend: _addComment,
           onCancelReply: _cancelReply,
@@ -337,6 +349,28 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
       ],
     );
   }
+
+  void _openPhoto(PhListingSummary l) => showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      insetPadding: const EdgeInsets.all(AppSpacing.md),
+      clipBehavior: Clip.antiAlias,
+      child: Consumer(
+        builder: (_, ref, _) =>
+            switch (ref.watch(phListingImageProvider(l.id))) {
+              AsyncData(:final value) => InteractiveViewer(
+                maxScale: 5,
+                child: Image.memory(value),
+              ),
+              AsyncError() => const Padding(
+                padding: EdgeInsets.all(AppSpacing.x2l),
+                child: Text('تعذّر تحميل الصورة'),
+              ),
+              _ => const SizedBox(height: 200, child: UiLoading()),
+            },
+      ),
+    ),
+  );
 
   /// يُرتّب التعليقات شجرياً: كل تعليق جذر يتبعه ردوده مُزاحة.
   List<Widget> _buildCommentTree(PhListingSummary l) {
@@ -352,52 +386,54 @@ class _PhListingDetailPageState extends ConsumerState<PhListingDetailPage> {
 
     final widgets = <Widget>[];
     for (final root in roots) {
-      widgets.add(Padding(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-        child: _CommentBubble(
-          comment: root,
-          isMine: root.authorId == _myTenantId,
-          isListingOwner: root.authorId == l.pharmacyId,
-          onDelete: root.authorId == _myTenantId
-              ? () => _deleteComment(root)
-              : null,
-          onReply: () => _startReply(root),
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: _CommentBubble(
+            comment: root,
+            isMine: root.authorId == _myTenantId,
+            isListingOwner: root.authorId == l.pharmacyId,
+            onDelete: root.authorId == _myTenantId
+                ? () => _deleteComment(root)
+                : null,
+            onReply: () => _startReply(root),
+          ),
         ),
-      ));
+      );
       final replies = replyMap[root.id] ?? [];
       for (final reply in replies) {
-        widgets.add(Padding(
-          padding: const EdgeInsetsDirectional.only(
-            bottom: AppSpacing.xs,
-            start: AppSpacing.x2l,
+        widgets.add(
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              bottom: AppSpacing.xs,
+              start: AppSpacing.x2l,
+            ),
+            child: _CommentBubble(
+              comment: reply,
+              isMine: reply.authorId == _myTenantId,
+              isListingOwner: reply.authorId == l.pharmacyId,
+              isReply: true,
+              onDelete: reply.authorId == _myTenantId
+                  ? () => _deleteComment(reply)
+                  : null,
+              onReply: null,
+            ),
           ),
-          child: _CommentBubble(
-            comment: reply,
-            isMine: reply.authorId == _myTenantId,
-            isListingOwner: reply.authorId == l.pharmacyId,
-            isReply: true,
-            onDelete: reply.authorId == _myTenantId
-                ? () => _deleteComment(reply)
-                : null,
-            onReply: null,
-          ),
-        ));
+        );
       }
       widgets.add(const SizedBox(height: AppSpacing.xs));
     }
     return widgets;
   }
 
-  static StatusTone _reasonTone(PhListingReason r) => switch (r) {
-        PhListingReason.nearExpiry => StatusTone.warning,
-        PhListingReason.slowMoving => StatusTone.neutral,
-        PhListingReason.overstocked => StatusTone.info,
-        PhListingReason.other => StatusTone.neutral,
-      };
-
-  static String _listingExpiryLabel(DateTime expiresAt, PhListingStatus status) {
+  static String _listingExpiryLabel(
+    DateTime expiresAt,
+    PhListingStatus status,
+  ) {
     if (status == PhListingStatus.closed) return 'الإعلان مغلق';
-    if (status == PhListingStatus.booked) return 'ينتهي عند الاتفاق بين الطرفين';
+    if (status == PhListingStatus.booked) {
+      return 'ينتهي عند الاتفاق بين الطرفين';
+    }
     final remaining = expiresAt.difference(DateTime.now());
     if (remaining.isNegative) return 'انتهى الإعلان';
     if (remaining.inDays == 0) return 'الإعلان ينتهي اليوم';
@@ -431,12 +467,15 @@ class _InfoRow extends StatelessWidget {
         children: [
           AppIcon(icon, size: 15, color: tk.hint),
           const SizedBox(width: AppSpacing.sm),
-          Text('$label: ',
-              style: context.text.bodySmall?.copyWith(color: tk.hint)),
+          Text(
+            '$label: ',
+            style: context.text.bodySmall?.copyWith(color: tk.hint),
+          ),
           Expanded(
             child: Text(
               value,
-              style: valueStyle ??
+              style:
+                  valueStyle ??
                   context.text.bodySmall?.copyWith(
                     color: valueColor ?? context.colors.onSurface,
                   ),
@@ -491,9 +530,7 @@ class _CommentBubble extends StatelessWidget {
       decoration: BoxDecoration(
         color: isMine ? tk.brandSurfaceSubtle : cs.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: isMine ? cs.primary : cs.outline,
-        ),
+        border: Border.all(color: isMine ? cs.primary : cs.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,8 +560,9 @@ class _CommentBubble extends StatelessWidget {
                         Flexible(
                           child: Text(
                             isMine ? '${c.authorName} (أنت)' : c.authorName,
-                            style: context.text.titleSmall
-                                ?.copyWith(color: cs.onSurface),
+                            style: context.text.titleSmall?.copyWith(
+                              color: cs.onSurface,
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -544,14 +582,18 @@ class _CommentBubble extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          AppIcon(AppIcons.mapPin,
-                              size: 11, color: cs.onSurface),
+                          AppIcon(
+                            AppIcons.mapPin,
+                            size: 11,
+                            color: cs.onSurface,
+                          ),
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
                               location,
-                              style: context.text.labelSmall
-                                  ?.copyWith(color: cs.onSurface),
+                              style: context.text.labelSmall?.copyWith(
+                                color: cs.onSurface,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -599,8 +641,7 @@ class _CommentBubble extends StatelessWidget {
                   ),
                   child: Text(
                     'رد',
-                    style: context.text.labelSmall
-                        ?.copyWith(color: cs.primary),
+                    style: context.text.labelSmall?.copyWith(color: cs.primary),
                   ),
                 ),
               ),
@@ -652,9 +693,7 @@ class _CommentComposer extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: replying != null ? cs.primary : cs.outline,
-        ),
+        border: Border.all(color: replying != null ? cs.primary : cs.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -675,26 +714,24 @@ class _CommentComposer extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  AppIcon(AppIcons.chevronBackRtl,
-                      size: 13, color: cs.primary),
+                  AppIcon(AppIcons.chevronBackRtl, size: 13, color: cs.primary),
                   const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       'رداً على ${replying.authorName}',
-                      style: context.text.labelSmall
-                          ?.copyWith(color: cs.primary),
+                      style: context.text.labelSmall?.copyWith(
+                        color: cs.primary,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   InkWell(
                     onTap: onCancelReply,
-                    borderRadius:
-                        BorderRadius.circular(AppRadius.full),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.xs),
-                      child: AppIcon(AppIcons.x,
-                          size: 13, color: cs.primary),
+                      child: AppIcon(AppIcons.x, size: 13, color: cs.primary),
                     ),
                   ),
                 ],
@@ -716,19 +753,17 @@ class _CommentComposer extends StatelessWidget {
                   keyboardType: TextInputType.multiline,
                   style: context.text.bodyMedium,
                   decoration: InputDecoration(
-                    hintText: replying != null
-                        ? 'اكتب ردّك هنا…'
-                        : hint,
-                    hintStyle:
-                        context.text.bodySmall?.copyWith(color: tk.hint),
+                    hintText: replying != null ? 'اكتب ردّك هنا…' : hint,
+                    hintStyle: context.text.bodySmall?.copyWith(color: tk.hint),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     disabledBorder: InputBorder.none,
                     isDense: true,
                     contentPadding: EdgeInsets.zero,
-                    counterStyle:
-                        context.text.labelSmall?.copyWith(color: tk.hint),
+                    counterStyle: context.text.labelSmall?.copyWith(
+                      color: tk.hint,
+                    ),
                   ),
                 ),
                 Align(

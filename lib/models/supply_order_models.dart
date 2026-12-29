@@ -92,6 +92,9 @@ class SupplyOrderItem {
   /// لا تدخل في الإجمالي.
   final double freeQuantity;
 
+  /// حسم المستودع (٪) — يُنقص إجمالي السطر. منفصل عن البونص.
+  final double? discountPercentage;
+
   SupplyOrderItem({
     required this.id,
     required this.medicineName,
@@ -102,7 +105,21 @@ class SupplyOrderItem {
     this.agreedUnitPrice,
     this.bonusPercentage,
     this.freeQuantity = 0,
+    this.discountPercentage,
   });
+
+  /// القيمة قبل الحسم.
+  double get grossTotal => (agreedUnitPrice ?? 0) * quantity;
+
+  double get discountAmount => grossTotal * (discountPercentage ?? 0) / 100;
+
+  /// القيمة بعد الحسم — ما يُعرض إجمالياً للسطر.
+  double get lineTotal => grossTotal - discountAmount;
+
+  /// الكمية المجانية الفعلية: المجمَّدة من الخادم، أو المشتقّة من النسبة
+  /// لطلبيات سبقت الشرائح.
+  double get freeUnits =>
+      freeQuantity > 0 ? freeQuantity : quantity * (bonusPercentage ?? 0) / 100;
 
   factory SupplyOrderItem.fromJson(Map<String, dynamic> j) => SupplyOrderItem(
         id: j['id'] as String,
@@ -114,6 +131,7 @@ class SupplyOrderItem {
         agreedUnitPrice: (j['agreedUnitPrice'] as num?)?.toDouble(),
         bonusPercentage: (j['bonusPercentage'] as num?)?.toDouble(),
         freeQuantity: (j['freeQuantity'] as num?)?.toDouble() ?? 0,
+        discountPercentage: (j['discountPercentage'] as num?)?.toDouble(),
       );
 
   Map<String, dynamic> toCreateJson() => {
@@ -125,6 +143,39 @@ class SupplyOrderItem {
         'bonusPercentage': bonusPercentage,
         'freeQuantity': freeQuantity,
       };
+
+  /// لاقتراح المستودع وحده: الحسم لا يُرسل مع طلب الصيدلي.
+  Map<String, dynamic> toProposalJson() => {
+        ...toCreateJson(),
+        'discountPercentage': discountPercentage,
+      };
+}
+
+double orderNetTotal(List<SupplyOrderItem> items) =>
+    items.fold(0, (sum, i) => sum + i.lineTotal);
+
+/// تعديلٌ اقترحه المستودع وينتظر الصيدلي — [items] القائمة كما ستصير.
+class OrderProposal {
+  const OrderProposal({
+    required this.id,
+    this.note,
+    required this.createdOn,
+    required this.items,
+  });
+
+  final String id;
+  final String? note;
+  final DateTime createdOn;
+  final List<SupplyOrderItem> items;
+
+  factory OrderProposal.fromJson(Map<String, dynamic> j) => OrderProposal(
+        id: j['id'] as String,
+        note: j['note'] as String?,
+        createdOn: DateTime.parse(j['createdOn'] as String),
+        items: (j['items'] as List)
+            .map((e) => SupplyOrderItem.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
 }
 
 class SupplyOrderDetail {
@@ -156,6 +207,16 @@ class SupplyOrderDetail {
   final String? pharmacyGovernorate;
   final String? pharmacyAddress;
 
+  /// تعديلٌ معلّق — null حين لا شيء ينتظر قراراً.
+  final OrderProposal? pendingProposal;
+
+  /// قبل الحسم.
+  double get grossTotal => items.fold(0, (sum, i) => sum + i.grossTotal);
+  double get discountTotal => items.fold(0, (sum, i) => sum + i.discountAmount);
+
+  /// بعد الحسم — إجمالي الطلبية في كل الشاشات.
+  double get netTotal => orderNetTotal(items);
+
   SupplyOrderDetail({
     required this.id,
     required this.orderNumber,
@@ -179,6 +240,7 @@ class SupplyOrderDetail {
     this.pharmacyCity,
     this.pharmacyGovernorate,
     this.pharmacyAddress,
+    this.pendingProposal,
   });
 
   factory SupplyOrderDetail.fromJson(Map<String, dynamic> j) => SupplyOrderDetail(
@@ -209,6 +271,10 @@ class SupplyOrderDetail {
         pharmacyCity: j['pharmacyCity'] as String?,
         pharmacyGovernorate: j['pharmacyGovernorate'] as String?,
         pharmacyAddress: j['pharmacyAddress'] as String?,
+        pendingProposal: j['pendingProposal'] == null
+            ? null
+            : OrderProposal.fromJson(
+                j['pendingProposal'] as Map<String, dynamic>),
       );
 }
 

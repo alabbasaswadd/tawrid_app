@@ -1,3 +1,5 @@
+import 'package:tawrid_app/shared/widgets/order_proposal_card.dart';
+import 'package:tawrid_app/core/realtime/order_live_refresh.dart';
 import 'package:tawrid_app/features/ph_orders/ph_edit_order_page.dart';
 
 import 'package:flutter/material.dart';
@@ -50,7 +52,14 @@ class PhOrderDetailPage extends ConsumerStatefulWidget {
   ConsumerState<PhOrderDetailPage> createState() => _PhOrderDetailPageState();
 }
 
-class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
+class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage>
+    with OrderLiveRefresh {
+  @override
+  String? get liveOrderId => widget.orderId;
+
+  @override
+  Future<void> refreshOrders() => _load(silent: true);
+
   SupplyOrderDetail? _order;
   List<StatusHistoryItem> _history = const [];
   bool _loading = true;
@@ -64,11 +73,13 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final repo = ref.read(supplyOrderRepositoryProvider);
       final order = await repo.getOrderById(widget.orderId);
@@ -86,7 +97,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || silent) return;
       setState(() {
         _error = ApiException.from(e);
         _loading = false;
@@ -97,11 +108,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
   /// عملة أسعار هذه الطلبية — مجمَّدة فيها، لا ثابتَ منصّة.
   String get _currency => _order?.currency ?? 'SYP';
 
-  double get _total {
-    final items = _order?.items ?? const <SupplyOrderItem>[];
-    return items.fold<double>(
-        0, (sum, i) => sum + (i.agreedUnitPrice ?? 0) * i.quantity);
-  }
+  double get _total => _order?.netTotal ?? 0;
 
   // الكميات المجانية: يحسبها الخادم من شرائح البونص المركَّبة ويُجمّدها في
   // الطلبية (freeQuantity). النسبة المئوية تبقى احتياطاً للطلبيات التي
@@ -120,6 +127,28 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
       if (h.newStatus == s) return h.changedAt;
     }
     return null;
+  }
+
+  Future<void> _decide({required bool accept}) async {
+    final proposal = _order?.pendingProposal;
+    if (proposal == null) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(supplyOrderRepositoryProvider)
+          .decideOrderProposal(widget.orderId, proposal.id, accept: accept);
+      if (!mounted) return;
+      AppSnackbar.success(
+        context,
+        accept ? 'عُدّلت الطلبية كما اقترح المستودع' : 'رُفض التعديل وبقيت طلبيتك كما هي',
+      );
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, ApiException.from(e).message);
+    } finally {
+      // بعد الفشل أيضاً: سببه الأغلب أن المستودع بدّل اقتراحه أو سحبه.
+      await _load(silent: true);
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _editOrder() async {
@@ -186,7 +215,7 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
       final bytes = await buildOrderInvoicePdf(
         order: order,
         history: _history,
-        total: _total,
+        total: order.grossTotal,
         side: InvoiceSide.pharmacy,
       );
       await Printing.sharePdf(
@@ -243,6 +272,15 @@ class _PhOrderDetailPageState extends ConsumerState<PhOrderDetailPage> {
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.page, AppSpacing.sm, AppSpacing.page, AppSpacing.x3l),
       children: [
+        if (order.pendingProposal != null) ...[
+          OrderProposalCard(
+            order: order,
+            busy: _busy,
+            onAccept: () => _decide(accept: true),
+            onReject: () => _decide(accept: false),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         _HeaderCard(order: order),
 
         const SizedBox(height: AppSpacing.md),
@@ -711,6 +749,13 @@ class _OrderItemRow extends StatelessWidget {
                   style: context.text.labelSmall?.copyWith(color: tk.hint),
                 ),
               ],
+              if ((item.discountPercentage ?? 0) > 0) ...[
+                const SizedBox(height: 2),
+                Text(
+                  'حسم ${formatQuantity(item.discountPercentage!)}٪',
+                  style: context.text.bodySmall?.copyWith(color: tk.success),
+                ),
+              ],
               if (freeUnits > 0) ...[
                 const SizedBox(height: AppSpacing.xs),
                 BonusBadge(
@@ -724,7 +769,7 @@ class _OrderItemRow extends StatelessWidget {
         Text(
           item.agreedUnitPrice == null
               ? '—'
-              : formatMoneyWith(item.agreedUnitPrice! * item.quantity, currency),
+              : formatMoneyWith(item.lineTotal, currency),
           style: context.priceBrandStyle,
         ),
       ],

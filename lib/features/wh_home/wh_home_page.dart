@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:tawrid_app/core/realtime/order_live_refresh.dart';
 import 'package:tawrid_app/app/feature_flags.dart';
 import 'package:tawrid_app/app/router/routes.dart';
 import 'package:tawrid_app/app/theme/app_spacing.dart';
@@ -35,7 +36,11 @@ class WhHomePage extends ConsumerStatefulWidget {
   ConsumerState<WhHomePage> createState() => _WhHomePageState();
 }
 
-class _WhHomePageState extends ConsumerState<WhHomePage> {
+class _WhHomePageState extends ConsumerState<WhHomePage>
+    with OrderLiveRefresh {
+  @override
+  Future<void> refreshOrders() => _load(silent: true);
+
   List<SupplyOrderSummary> _orders = const [];
   List<SalesOfferSummary> _offers = const [];
 
@@ -50,8 +55,10 @@ class _WhHomePageState extends ConsumerState<WhHomePage> {
 
   Future<void> _load({bool silent = false}) async {
     setState(() {
-      if (!silent) _loading = true;
-      _error = null;
+      if (!silent) {
+        _loading = true;
+        _error = null;
+      }
     });
     try {
       // الطلبات هي جوهر الشاشة، فهي وحدها التي يُسقط فشلها الصفحة.
@@ -72,9 +79,11 @@ class _WhHomePageState extends ConsumerState<WhHomePage> {
         _orders = orders;
         _offers = offers;
         _loading = false;
+        _error = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      // تحديثٌ لم يطلبه أحد: فشلُه لا يمحو ما هو معروض.
+      if (!mounted || silent) return;
       setState(() {
         _error = ApiException.from(e);
         _loading = false;

@@ -71,7 +71,8 @@ enum AppIcons {
   checkCheck('check_check'),
   arrowUpDown('arrow_up_down'),
   building('building'),
-  badgeCheck('badge_check');
+  badgeCheck('badge_check'),
+  image('image');
 
   const AppIcons(this._name);
   final String _name;

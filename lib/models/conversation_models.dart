@@ -143,3 +143,27 @@ class ConversationMessage {
               ),
       );
 }
+
+/// صيدلية في دليل المستودع — ما يكفي لاختيارها ومراسلتها.
+class PharmacyContact {
+  const PharmacyContact({
+    required this.id,
+    required this.name,
+    this.governorate = '',
+    this.city = '',
+  });
+
+  final String id;
+  final String name;
+  final String governorate;
+  final String city;
+
+  String get area => {city, governorate}.where((s) => s.isNotEmpty).join('، ');
+
+  factory PharmacyContact.fromJson(Map<String, dynamic> j) => PharmacyContact(
+    id: j['id'] as String,
+    name: j['name'] as String? ?? '',
+    governorate: j['governorate'] as String? ?? '',
+    city: j['city'] as String? ?? '',
+  );
+}

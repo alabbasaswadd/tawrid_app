@@ -105,6 +105,35 @@ class SupplyOrderRepository {
     });
   }
 
+  /// يقترح القائمة كما ستصير. لا تتغيّر الطلبية حتى يوافق الصيدلي.
+  Future<OrderProposal> proposeOrderChanges(
+    String id,
+    List<SupplyOrderItem> items, {
+    String? note,
+  }) async {
+    final data = await _api.put(ApiEndpoints.whOrderProposal(id), data: {
+      'items': items.map((e) => e.toProposalJson()).toList(),
+      'note': note,
+    }) as Map<String, dynamic>;
+    return OrderProposal.fromJson(data);
+  }
+
+  Future<void> withdrawOrderProposal(String id) =>
+      _api.delete(ApiEndpoints.whOrderProposal(id));
+
+  /// قرار الصيدلي. [proposalId] ما رآه على شاشته: لو استُبدل في الأثناء
+  /// رفضه الخادم بدل أن يقع القرار على ما لم يره.
+  Future<void> decideOrderProposal(
+    String id,
+    String proposalId, {
+    required bool accept,
+  }) =>
+      _api.post(ApiEndpoints.phOrderProposalDecision(
+        id,
+        proposalId,
+        accept: accept,
+      ));
+
   // ── رسائل الطلبية ─────────────────────────────────────────────────────────
   Future<List<OfferComment>> getPharmacyOrderMessages(String id) async {
     final raw = await _api.get(ApiEndpoints.phOrderMessages(id));

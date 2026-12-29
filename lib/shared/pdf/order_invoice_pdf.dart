@@ -49,7 +49,9 @@ Future<Uint8List> buildOrderInvoicePdf({
     if (i.agreedUnitPrice == null) continue;
     totalBonus += orderFreeUnitsOf(i) * i.agreedUnitPrice!;
   }
-  final netAmount = total - totalBonus;
+  // [total] قبل الحسم؛ وعمود «الإجمالي» ومجموعُه بعده.
+  final discount = order.discountTotal;
+  final netAmount = total - discount - totalBonus;
 
   doc.addPage(
     pw.MultiPage(
@@ -111,6 +113,7 @@ Future<Uint8List> buildOrderInvoicePdf({
           headers: [
             'البونص ($tag)',
             'الإجمالي ($tag)',
+            'حسم%',
             'العدد',
             'السعر ($tag)',
             'الصنف',
@@ -118,7 +121,6 @@ Future<Uint8List> buildOrderInvoicePdf({
           ],
           data: order.items.asMap().entries.map((e) {
             final i = e.value;
-            final lineTotal = (i.agreedUnitPrice ?? 0) * i.quantity;
             final bonusVal = i.agreedUnitPrice == null
                 ? 0.0
                 : orderFreeUnitsOf(i) * i.agreedUnitPrice!;
@@ -126,7 +128,10 @@ Future<Uint8List> buildOrderInvoicePdf({
               bonusVal > 0 ? formatAmount(bonusVal, currency) : '0',
               i.agreedUnitPrice == null
                   ? '—'
-                  : formatAmount(lineTotal, currency),
+                  : formatAmount(i.lineTotal, currency),
+              (i.discountPercentage ?? 0) > 0
+                  ? '${formatQuantity(i.discountPercentage!)}%'
+                  : '0',
               formatQuantity(i.quantity),
               i.agreedUnitPrice == null
                   ? '—'
@@ -148,10 +153,11 @@ Future<Uint8List> buildOrderInvoicePdf({
           columnWidths: {
             0: const pw.FlexColumnWidth(1.2),
             1: const pw.FlexColumnWidth(1.4),
-            2: const pw.FixedColumnWidth(38),
-            3: const pw.FlexColumnWidth(1.4),
-            4: const pw.FlexColumnWidth(3),
-            5: const pw.FixedColumnWidth(28),
+            2: const pw.FixedColumnWidth(40),
+            3: const pw.FixedColumnWidth(38),
+            4: const pw.FlexColumnWidth(1.4),
+            5: const pw.FlexColumnWidth(3),
+            6: const pw.FixedColumnWidth(28),
           },
         ),
 
@@ -176,7 +182,7 @@ Future<Uint8List> buildOrderInvoicePdf({
               pw.Expanded(
                 flex: 1,
                 child: pw.Text(
-                  formatAmount(total, currency),
+                  formatAmount(total - discount, currency),
                   style: pw.TextStyle(
                     fontWeight: pw.FontWeight.bold,
                     fontSize: 11,
@@ -250,7 +256,10 @@ Future<Uint8List> buildOrderInvoicePdf({
                       formatMoneyWith(total, currency),
                     ),
                     pw.Divider(color: PdfTheme.brandLight, thickness: 0.5),
-                    PdfTheme.summaryRow('إجمالي الحسم', '0'),
+                    PdfTheme.summaryRow(
+                      'إجمالي الحسم',
+                      discount > 0 ? formatMoneyWith(discount, currency) : '0',
+                    ),
                     pw.Divider(color: PdfTheme.brandLight, thickness: 0.5),
                     PdfTheme.summaryRow(
                       'إجمالي البونص',

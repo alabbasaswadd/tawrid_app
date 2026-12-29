@@ -80,6 +80,13 @@ abstract final class ApiEndpoints {
   static String phOrderById(String id) => '$_ph/supply-orders/$id';
   static String phOrderCancel(String id) => '$_ph/supply-orders/$id/cancel';
   static String phOrderItems(String id) => '$_ph/supply-orders/$id/items';
+  static String phOrderProposalDecision(
+    String id,
+    String proposalId, {
+    required bool accept,
+  }) =>
+      '$_ph/supply-orders/$id/proposal/$proposalId/'
+      '${accept ? 'accept' : 'reject'}';
   static String phOrderHistory(String id) => '$_ph/supply-orders/$id/history';
   static String phOrderGenerateInvoice(String id) =>
       '$_ph/supply-orders/$id/generate-invoice';
@@ -108,6 +115,7 @@ abstract final class ApiEndpoints {
   static const String phMyListings = '$_ph/listings/mine';
   static const String phPublicListings = '$_ph/listings';
   static String phListingById(String id) => '$_ph/listings/$id';
+  static String phListingImage(String id) => '$_ph/listings/$id/image';
   static String phListingSold(String id) => '$_ph/listings/$id/sold';
   static String phListingCancel(String id) => '$_ph/listings/$id/cancel';
   static String phListingComments(String id) => '$_ph/listings/$id/comments';
@@ -127,6 +135,7 @@ abstract final class ApiEndpoints {
   static const String whOrders = '$_wh/orders';
   static String whOrderById(String id) => '$_wh/orders/$id';
   static String whOrderStatus(String id) => '$_wh/orders/$id/status';
+  static String whOrderProposal(String id) => '$_wh/orders/$id/proposal';
   static String whOrderHistory(String id) => '$_wh/orders/$id/history';
 
   // ── Warehouse: Quotation Requests (طلبات التسعير) ─────────────────────────
@@ -189,6 +198,8 @@ abstract final class ApiEndpoints {
       '${_convRoot(warehouse)}/unread-count';
   static String conversationMarkRead(bool warehouse, String id) =>
       '${_convRoot(warehouse)}/$id/read';
+  /// دليل كل الصيدليات — للمستودع وحده، ليبدأ محادثة مع أيّها.
+  static const String whPharmacyDirectory = '$_wh/pharmacies';
   static String conversationOpen(bool warehouse) =>
       '${_convRoot(warehouse)}/open';
 

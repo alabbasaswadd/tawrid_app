@@ -17,17 +17,23 @@ import 'package:tawrid_app/repositories/pharmacy_profile_repository.dart';
 import 'package:tawrid_app/shared/ui/ui.dart';
 import 'package:tawrid_app/shared/widgets/barcode_scanner_page.dart';
 import 'package:tawrid_app/shared/utils/money.dart';
-import 'widgets/ph_listing_card.dart';
 
-// إنشاء إعلان جديد «صيدلي إلى صيدلي» — ومعه «إعلاناتي» أسفل النموذج.
+import 'widgets/ph_listing_card.dart';
+import 'widgets/ph_listing_form_fields.dart';
+import 'widgets/ph_listing_photo.dart';
+
+// إعلان صيدلي جديد (موجود أو مطلوب) — ومعه «إعلاناتي» أسفل النموذج.
+//
+// المطلوب ثلاثة: النوع والاسم والوصف. والصورة والوسوم وما في «تفاصيل
+// إضافية» اختياريٌّ كلّه.
 //
 // الوجهان في شاشةٍ واحدة لأنهما سؤالٌ واحد: «ماذا أعرض؟». من يفتحها ليُضيف
 // يرى ما عرضه سابقاً فلا يكرّره، ومن يفتحها ليراجع إعلاناته يجد النموذج
 // جاهزاً فوقها. وبعد النشر تبقى الشاشة مفتوحة والإعلان الجديد يظهر في
 // القائمة فوراً — دليلُ نجاحٍ أصدق من رسالةٍ عابرة.
 //
-// الدواء يُختار من الكتالوج لا يُكتب: الاسم المكتوب بخطّ اليد لا يطابقه بحث
-// صيدليٍّ آخر، فيضيع الإعلان. وللدواء خارج الكتالوج مخرجٌ صريح بإدخال يدوي.
+// اسم الدواء يُكتب بحرّية: المطلوب كثيراً ما يكون أجنبياً أو مقطوعاً لا
+// يعرفه الكتالوج. والكتالوج مساعدٌ يملأ الحقل لمن أراد، لا شرطٌ للنشر.
 //
 // المنطقة ليست حقلاً: تُؤخذ من ملف صيدلية المعلِن ضمنياً — الإعلان محلّي
 // بطبيعته، وتركها قابلة للتعديل يسمح بإعلانٍ في مدينة لا يملك فيها شيئاً.
@@ -48,16 +54,13 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
   final _priceCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
 
-  PhListingReason _reason = PhListingReason.slowMoving;
+  PhListingKind _kind = PhListingKind.offer;
+  List<String> _tags = const [];
+  Uint8List? _photo;
+  bool _showMore = false;
   DateTime? _expiryDate;
   bool _submitting = false;
   String? _submitError;
-
-  /// الصنف المختار من الكتالوج — null يعني إدخالاً يدوياً أو لا اختيار بعد.
-  MedicineCatalogItem? _picked;
-
-  /// مخرج الدواء غير المفهرس: يكشف حقل الاسم الحرّ.
-  bool _manualEntry = false;
 
   // ── إعلاناتي ───────────────────────────────────────────────────────────
   List<PhListingSummary>? _mine;
@@ -99,10 +102,10 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
     _priceCtrl.clear();
     _notesCtrl.clear();
     setState(() {
-      _picked = null;
-      _manualEntry = false;
       _expiryDate = null;
-      _reason = PhListingReason.slowMoving;
+      _tags = const [];
+      _photo = null;
+      _showMore = false;
       _submitting = false;
       _submitError = null;
     });
@@ -117,26 +120,19 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
     );
     if (item == null || !mounted) return;
     setState(() {
-      _picked = item;
-      _manualEntry = false;
       _medicineCtrl.text = item.displayName;
       _manufacturerCtrl.text = item.manufacturerName;
-    });
-  }
-
-  void _clearPicked() {
-    setState(() {
-      _picked = null;
-      _medicineCtrl.clear();
-      _manufacturerCtrl.clear();
     });
   }
 
   @override
   void dispose() {
     for (final c in [
-      _medicineCtrl, _manufacturerCtrl, _quantityCtrl,
-      _priceCtrl, _notesCtrl,
+      _medicineCtrl,
+      _manufacturerCtrl,
+      _quantityCtrl,
+      _priceCtrl,
+      _notesCtrl,
     ]) {
       c.dispose();
     }
@@ -157,19 +153,17 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_medicineCtrl.text.trim().isEmpty) {
-      setState(() => _submitError = 'اختر الدواء من الكتالوج أو أدخل اسمه');
-      return;
-    }
-    if (_reason == PhListingReason.nearExpiry && _expiryDate == null) {
-      setState(() => _submitError = 'يرجى تحديد تاريخ انتهاء الصلاحية');
+      setState(() => _submitError = 'اكتب اسم الدواء');
       return;
     }
     // المنطقة تُؤخذ من ملف الصيدلية — بلا ملف لا إعلان، فإرسال منطقة
     // فارغة يُنشئ إعلاناً لا يراه أحد في بحث المنطقة.
     final me = ref.read(pharmacyMeProvider).value;
     if (me == null || me.governorate.trim().isEmpty) {
-      setState(() => _submitError =
-          'تعذّرت قراءة منطقة صيدليتك — حدّث الصفحة ثم أعد المحاولة');
+      setState(
+        () => _submitError =
+            'تعذّرت قراءة منطقة صيدليتك — حدّث الصفحة ثم أعد المحاولة',
+      );
       return;
     }
 
@@ -180,15 +174,17 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
 
     try {
       final req = CreatePhListingRequest(
+        kind: _kind,
+        description: _notesCtrl.text.trim(),
+        tags: _tags,
+        image: _photo,
         medicineName: _medicineCtrl.text.trim(),
         manufacturer: _manufacturerCtrl.text.trim().isEmpty
             ? null
             : _manufacturerCtrl.text.trim(),
-        quantity: int.parse(_quantityCtrl.text.trim()),
-        pricePerUnit: double.parse(_priceCtrl.text.trim()),
+        quantity: int.tryParse(_quantityCtrl.text.trim()),
+        pricePerUnit: double.tryParse(_priceCtrl.text.trim()),
         expiryDate: _expiryDate,
-        reason: _reason,
-        notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         governorate: me.governorate.trim(),
         city: me.city.trim(),
       );
@@ -217,173 +213,218 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            AppSpacing.page, AppSpacing.md, AppSpacing.page, AppSpacing.x3l,
+            AppSpacing.page,
+            AppSpacing.md,
+            AppSpacing.page,
+            AppSpacing.x3l,
           ),
           children: [
+            // ── النوع ──────────────────────────────────────────────────────
+            AppSegmentedToggle(
+              items: [
+                SegmentItem(
+                  label: 'موجود عندي',
+                  icon: PhListingKind.offer.icon,
+                ),
+                SegmentItem(label: 'مطلوب', icon: PhListingKind.wanted.icon),
+              ],
+              selected: _kind.index,
+              onChanged: (i) => setState(() => _kind = PhListingKind.values[i]),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // ── الصورة ─────────────────────────────────────────────────────
+            PhListingPhotoField(
+              photo: _photo,
+              onChanged: (p) => setState(() => _photo = p),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
             // ── معلومات الدواء ─────────────────────────────────────────────
             _SectionLabel(label: 'معلومات الدواء'),
             const SizedBox(height: AppSpacing.sm),
-            _MedicinePickerField(
-              picked: _picked,
-              onPick: _pickFromCatalog,
-              onClear: _clearPicked,
+            AppTextField(
+              controller: _medicineCtrl,
+              label: 'اسم الدواء *',
+              hint: 'اكتب أي دواء، ولو لم يكن في الكتالوج',
+              textInputAction: TextInputAction.next,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'اكتب اسم الدواء' : null,
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: _pickFromCatalog,
+                child: const Text('أو اختره من الكتالوج (اختياري)'),
+              ),
             ),
 
-            // مخرج الدواء غير المفهرس — لا يُعرض ما دام هناك صنف مختار.
-            if (_picked == null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              if (!_manualEntry)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: () => setState(() => _manualEntry = true),
-                    child: Text(
-                      'الدواء غير موجود في الكتالوج؟ أدخل اسمه يدوياً',
-                      style: context.text.bodySmall
-                          ?.copyWith(color: context.colors.primary),
-                    ),
-                  ),
-                )
-              else
-                AppTextField(
-                  controller: _medicineCtrl,
-                  label: 'اسم الدواء *',
-                  textInputAction: TextInputAction.next,
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'مطلوب' : null,
-                ),
-            ],
+            const SizedBox(height: AppSpacing.xl),
+
+            // ── الوصف ─────────────────────────────────────────────────────
+            _SectionLabel(label: 'الوصف *'),
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              controller: _notesCtrl,
+              maxLines: 5,
+              minLines: 3,
+              maxLength: 1000,
+              keyboardType: TextInputType.multiline,
+              decoration: InputDecoration(
+                hintText: _kind == PhListingKind.wanted
+                    ? 'العيار والشكل والكمية التي تحتاجها، وهل تقبل بديلاً…'
+                    : 'العيار والشكل وحالة العبوة وطريقة التسليم…',
+              ),
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'اكتب وصفاً مختصراً' : null,
+            ),
 
             const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              controller: _manufacturerCtrl,
-              label: 'الشركة المصنّعة (اختياري)',
-              textInputAction: TextInputAction.next,
+
+            // ── الوسوم ────────────────────────────────────────────────────
+            _SectionLabel(label: 'الوسوم (اختياري)'),
+            const SizedBox(height: AppSpacing.sm),
+            PhListingTagsDropdown(
+              label: 'اختر من القائمة أو أضف وسماً',
+              tags: _tags,
+              onChanged: (t) => setState(() => _tags = t),
             ),
 
             const SizedBox(height: AppSpacing.xl),
 
-            // ── الكمية والسعر ──────────────────────────────────────────────
-            _SectionLabel(label: 'الكمية والسعر'),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: _LabeledField(
-                    label: 'الكمية (وحدة) *',
-                    child: TextFormField(
-                      controller: _quantityCtrl,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textInputAction: TextInputAction.next,
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'مطلوب';
-                        if (int.tryParse(v.trim()) == null ||
-                            int.parse(v.trim()) < 1) {
-                          return 'رقم صحيح > 0';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: _LabeledField(
-                    label:
-                        'السعر (${currencySymbol(ref.watch(pharmacyMeProvider).value?.pricingCurrency ?? 'SYP')}/الوحدة) *',
-                    child: TextFormField(
-                      controller: _priceCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                            RegExp(r'[0-9.]')),
-                      ],
-                      textInputAction: TextInputAction.next,
-                      validator: (v) {
-                        if (v == null || v.trim().isEmpty) return 'مطلوب';
-                        if (double.tryParse(v.trim()) == null ||
-                            double.parse(v.trim()) <= 0) {
-                          return 'سعر صحيح > 0';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: AppSpacing.xl),
-
-            // ── سبب البيع ──────────────────────────────────────────────────
-            _SectionLabel(label: 'سبب البيع *'),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final r in PhListingReason.values)
-                  AppFilterChip(
-                    label: r.label,
-                    selected: _reason == r,
-                    onTap: () => setState(() => _reason = r),
-                  ),
-              ],
-            ),
-
-            const SizedBox(height: AppSpacing.xl),
-
-            // ── تاريخ انتهاء الصلاحية ──────────────────────────────────────
-            _SectionLabel(
-              label: _reason == PhListingReason.nearExpiry
-                  ? 'تاريخ انتهاء الصلاحية *'
-                  : 'تاريخ انتهاء الصلاحية (اختياري)',
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            GestureDetector(
-              onTap: _pickExpiry,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.md,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: _expiryDate == null
-                        ? context.colors.outline
-                        : context.colors.primary,
-                  ),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  color: context.colors.surface,
-                ),
+            // ── تفاصيل إضافية: مطويّة كي يبقى النموذج بسيطاً ────────────────
+            InkWell(
+              onTap: () => setState(() => _showMore = !_showMore),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Row(
                   children: [
-                    AppIcon(AppIcons.calendar,
-                        size: 18, color: context.colors.primary),
-                    const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: Text(
-                        _expiryDate == null
-                            ? 'اضغط لتحديد التاريخ'
-                            : 'ينتهي: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}',
-                        style: context.text.bodyMedium?.copyWith(
-                          color: _expiryDate == null
-                              ? tk.hint
-                              : context.colors.primary,
+                        'تفاصيل إضافية: السعر والكمية والصلاحية',
+                        style: context.text.titleSmall?.copyWith(
+                          color: context.colors.primary,
                         ),
                       ),
                     ),
-                    if (_expiryDate != null)
-                      GestureDetector(
-                        onTap: () => setState(() => _expiryDate = null),
-                        child: AppIcon(AppIcons.x, size: 16, color: tk.hint),
-                      ),
+                    AppIcon(
+                      _showMore ? AppIcons.chevronUp : AppIcons.chevronDown,
+                      size: 18,
+                      color: context.colors.primary,
+                    ),
                   ],
                 ),
               ),
             ),
+            if (_showMore) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  Expanded(
+                    child: _LabeledField(
+                      label: 'الكمية (وحدة)',
+                      child: TextFormField(
+                        controller: _quantityCtrl,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textInputAction: TextInputAction.next,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return null;
+                          if (int.tryParse(v.trim()) == null ||
+                              int.parse(v.trim()) < 1) {
+                            return 'رقم صحيح > 0';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: _LabeledField(
+                      label:
+                          'السعر (${currencySymbol(ref.watch(pharmacyMeProvider).value?.pricingCurrency ?? 'SYP')}/الوحدة)',
+                      child: TextFormField(
+                        controller: _priceCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                        ],
+                        textInputAction: TextInputAction.next,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return null;
+                          if (double.tryParse(v.trim()) == null ||
+                              double.parse(v.trim()) <= 0) {
+                            return 'سعر صحيح > 0';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                controller: _manufacturerCtrl,
+                label: 'الشركة المصنّعة',
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              // ── تاريخ انتهاء الصلاحية ──────────────────────────────────────
+              _SectionLabel(label: 'تاريخ انتهاء الصلاحية'),
+              const SizedBox(height: AppSpacing.sm),
+              GestureDetector(
+                onTap: _pickExpiry,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: _expiryDate == null
+                          ? context.colors.outline
+                          : context.colors.primary,
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    color: context.colors.surface,
+                  ),
+                  child: Row(
+                    children: [
+                      AppIcon(
+                        AppIcons.calendar,
+                        size: 18,
+                        color: context.colors.primary,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          _expiryDate == null
+                              ? 'اضغط لتحديد التاريخ'
+                              : 'ينتهي: ${_expiryDate!.day}/${_expiryDate!.month}/${_expiryDate!.year}',
+                          style: context.text.bodyMedium?.copyWith(
+                            color: _expiryDate == null
+                                ? tk.hint
+                                : context.colors.primary,
+                          ),
+                        ),
+                      ),
+                      if (_expiryDate != null)
+                        GestureDetector(
+                          onTap: () => setState(() => _expiryDate = null),
+                          child: AppIcon(AppIcons.x, size: 16, color: tk.hint),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
 
             const SizedBox(height: AppSpacing.xl),
 
@@ -394,19 +435,6 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
 
             const SizedBox(height: AppSpacing.xl),
 
-            // ── ملاحظات ───────────────────────────────────────────────────
-            _SectionLabel(label: 'ملاحظات (اختياري)'),
-            const SizedBox(height: AppSpacing.sm),
-            _LabeledField(
-              label: 'أي معلومات إضافية تفيد المشتري',
-              child: TextFormField(
-                controller: _notesCtrl,
-                maxLines: 3,
-                minLines: 2,
-                keyboardType: TextInputType.multiline,
-              ),
-            ),
-
             const SizedBox(height: AppSpacing.x2l),
 
             if (_submitError != null)
@@ -414,8 +442,7 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
                 child: Text(
                   _submitError!,
-                  style: context.text.bodySmall
-                      ?.copyWith(color: tk.danger),
+                  style: context.text.bodySmall?.copyWith(color: tk.danger),
                 ),
               ),
 
@@ -428,7 +455,9 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
             Text(
               'ينتهي الإعلان تلقائياً بعد 3 أيام في حال عدم وجود استجابة، '
               'أو عند الاتفاق بين الطرفين.',
-              style: context.text.bodySmall?.copyWith(color: context.tokens.hint),
+              style: context.text.bodySmall?.copyWith(
+                color: context.tokens.hint,
+              ),
               textAlign: TextAlign.center,
             ),
 
@@ -469,12 +498,15 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
     }
 
     final active = all
-        .where((l) =>
-            l.status == PhListingStatus.available ||
-            l.status == PhListingStatus.booked)
+        .where(
+          (l) =>
+              l.status == PhListingStatus.available ||
+              l.status == PhListingStatus.booked,
+        )
         .toList();
-    final closed =
-        all.where((l) => l.status == PhListingStatus.closed).toList();
+    final closed = all
+        .where((l) => l.status == PhListingStatus.closed)
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -509,117 +541,6 @@ class _PhCreateListingPageState extends ConsumerState<PhCreateListingPage> {
             ),
         ],
       ],
-    );
-  }
-}
-
-// ── حقل اختيار الدواء من الكتالوج ───────────────────────────────────────
-class _MedicinePickerField extends StatelessWidget {
-  const _MedicinePickerField({
-    required this.picked,
-    required this.onPick,
-    required this.onClear,
-  });
-
-  final MedicineCatalogItem? picked;
-  final VoidCallback onPick;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = context.colors;
-    final tk = context.tokens;
-    final item = picked;
-
-    return Material(
-      color: item == null ? cs.surface : tk.brandSurfaceSubtle,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: InkWell(
-        onTap: onPick,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: item == null ? cs.outline : cs.primary,
-              width: item == null ? 1 : 1.5,
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: item == null ? tk.brandSurface : cs.primary,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Center(
-                  child: AppIcon(
-                    AppIcons.pill,
-                    size: 18,
-                    color: item == null ? cs.primary : cs.onPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: item == null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('اختر الدواء من الكتالوج *',
-                              style: context.text.bodyMedium),
-                          const SizedBox(height: 2),
-                          Text(
-                            'ابحث بالاسم التجاري أو الجنيسي أو الباركود',
-                            style: context.text.labelSmall
-                                ?.copyWith(color: tk.hint),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            item.displayName,
-                            style: context.text.bodyMedium,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _subtitleOf(item),
-                            style: context.text.labelSmall
-                                ?.copyWith(color: tk.hint),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              if (item == null)
-                AppIcon(AppIcons.chevronForwardRtl, size: 16, color: cs.primary)
-              else
-                InkWell(
-                  onTap: onClear,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xs),
-                    child: AppIcon(AppIcons.x, size: 16, color: cs.primary),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -749,72 +670,76 @@ class _CatalogPickerSheetState extends ConsumerState<_CatalogPickerSheet> {
               child: _loading
                   ? const AppListSkeleton(variant: SkeletonVariant.row)
                   : _error != null
-                      ? UiError.of(_error!, onRetry: _run)
-                      : _results.isEmpty
-                          ? const UiEmpty(
-                              icon: AppIcons.pill,
-                              message: 'لا دواء يطابق بحثك',
-                              description: 'جرّب اسماً آخر، أو أغلق هذه '
-                                  'النافذة وأدخل الاسم يدوياً.',
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.fromLTRB(
-                                AppSpacing.page,
-                                0,
-                                AppSpacing.page,
-                                AppSpacing.xl,
-                              ),
-                              itemCount: _results.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: AppSpacing.sm),
-                              itemBuilder: (_, i) {
-                                final m = _results[i];
-                                return AppCard(
-                                  onTap: () => Navigator.pop(context, m),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 36,
-                                        height: 36,
-                                        decoration: BoxDecoration(
-                                          color: tk.brandSurface,
-                                          borderRadius:
-                                              BorderRadius.circular(
-                                                  AppRadius.sm),
-                                        ),
-                                        child: Center(
-                                          child: AppIcon(AppIcons.pill,
-                                              size: 18, color: cs.primary),
-                                        ),
-                                      ),
-                                      const SizedBox(width: AppSpacing.md),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              m.displayName,
-                                              style: context.text.bodyMedium,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              _subtitleOf(m),
-                                              style: context.text.labelSmall
-                                                  ?.copyWith(color: tk.hint),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                  ? UiError.of(_error!, onRetry: _run)
+                  : _results.isEmpty
+                  ? const UiEmpty(
+                      icon: AppIcons.pill,
+                      message: 'لا دواء يطابق بحثك',
+                      description:
+                          'جرّب اسماً آخر، أو أغلق هذه '
+                          'النافذة وأدخل الاسم يدوياً.',
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.page,
+                        0,
+                        AppSpacing.page,
+                        AppSpacing.xl,
+                      ),
+                      itemCount: _results.length,
+                      separatorBuilder: (_, _) =>
+                          const SizedBox(height: AppSpacing.sm),
+                      itemBuilder: (_, i) {
+                        final m = _results[i];
+                        return AppCard(
+                          onTap: () => Navigator.pop(context, m),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: tk.brandSurface,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.sm,
                                   ),
-                                );
-                              },
-                            ),
+                                ),
+                                child: Center(
+                                  child: AppIcon(
+                                    AppIcons.pill,
+                                    size: 18,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      m.displayName,
+                                      style: context.text.bodyMedium,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _subtitleOf(m),
+                                      style: context.text.labelSmall?.copyWith(
+                                        color: tk.hint,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),
@@ -838,11 +763,11 @@ class _RegionRow extends StatelessWidget {
 
     final (String text, bool pending) = switch (me) {
       AsyncData(:final value) when value.governorate.isNotEmpty => (
-          value.city.isEmpty
-              ? value.governorate
-              : '${value.city}، ${value.governorate}',
-          false,
-        ),
+        value.city.isEmpty
+            ? value.governorate
+            : '${value.city}، ${value.governorate}',
+        false,
+      ),
       AsyncError() => ('تعذّرت قراءة منطقة صيدليتك', true),
       _ => ('جارٍ قراءة منطقة صيدليتك…', true),
     };
@@ -898,10 +823,9 @@ class _SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(
-        label,
-        style: context.text.titleSmall
-            ?.copyWith(color: context.colors.onSurface),
-      );
+    label,
+    style: context.text.titleSmall?.copyWith(color: context.colors.onSurface),
+  );
 }
 
 class _LabeledField extends StatelessWidget {
