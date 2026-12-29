@@ -22,12 +22,19 @@ class MultiRegionPicker extends StatelessWidget {
   final List<TargetRegion> regions;
   final ValueChanged<List<TargetRegion>> onChanged;
 
+  /// يفتح الاختيار مباشرةً لمن يعرض المناطق بطريقته.
+  static Future<List<TargetRegion>?> pick(
+    BuildContext context,
+    List<TargetRegion> initial,
+  ) =>
+      showModalBottomSheet<List<TargetRegion>>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => _SelectRegionsSheet(initial: initial),
+      );
+
   Future<void> _openSheet(BuildContext context) async {
-    final result = await showModalBottomSheet<List<TargetRegion>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _SelectRegionsSheet(initial: regions),
-    );
+    final result = await pick(context, regions);
     if (result != null) onChanged(result);
   }
 

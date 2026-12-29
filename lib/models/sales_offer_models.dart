@@ -161,6 +161,7 @@ class SalesOfferItem {
   Map<String, dynamic> toCreateJson() => {
         'medicineName': medicineName,
         'catalogItemId': catalogItemId,
+        'manufacturerName': manufacturerName,
         'quantity': quantity,
         'unit': unit,
         'unitPrice': unitPrice,
